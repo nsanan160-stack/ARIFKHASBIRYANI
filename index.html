@@ -385,6 +385,29 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   <p class="note">🛵 Free home delivery within 3 km of Allah Chowk, Saidu Sharif. For White Tikka &amp; Chargha, today's price is confirmed on WhatsApp — no surprises, honest pricing.</p>
 </div></section>
 
+
+<div id="promoSlot"></div>
+<section id="checkout"><div class="wrap">
+  <div class="sec-head reveal in"><div class="eyebrow">Checkout · آرڈر کریں</div>
+  <h2>Complete your <span class="gold">order</span></h2>
+  <p style="margin-top:18px">Add plates from the menu above, fill your details, and send the order. It is recorded for the restaurant and opened in WhatsApp for you to send — the restaurant confirms your order on WhatsApp.</p></div>
+  <form id="checkoutForm" style="max-width:640px;margin:0 auto;background:#241209;border:1px solid #5a3418;border-radius:20px;padding:24px;text-align:left" novalidate>
+    <label style="display:block;margin:12px 0 6px;color:#e8cfa8">Your name *</label>
+    <input id="coName" autocomplete="name" style="width:100%;padding:13px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:16px" placeholder="e.g. Muhammad Ali">
+    <label style="display:block;margin:12px 0 6px;color:#e8cfa8">Phone / WhatsApp number *</label>
+    <input id="coPhone" autocomplete="tel" inputmode="tel" style="width:100%;padding:13px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:16px" placeholder="03xx-xxxxxxx">
+    <label style="display:block;margin:12px 0 6px;color:#e8cfa8">Delivery address *</label>
+    <textarea id="coAddress" rows="2" autocomplete="street-address" style="width:100%;padding:13px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:16px" placeholder="House / street / area, Saidu Sharif"></textarea>
+    <label style="display:block;margin:12px 0 6px;color:#e8cfa8">Order instructions (optional)</label>
+    <input id="coInstructions" style="width:100%;padding:13px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:16px" placeholder="e.g. Less spicy, extra raita">
+    <input id="coWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <p id="coDelivery" style="color:#e8cfa8;margin:16px 0 4px"></p>
+    <p id="coSummary" style="color:#fbbf24;font-weight:700;margin:4px 0"></p>
+    <button type="submit" id="coSubmit" class="btn goldbtn" style="width:100%;margin-top:14px;cursor:pointer">Place order &amp; send on WhatsApp →</button>
+    <p id="coMsg" role="status" style="margin-top:14px;font-weight:600"></p>
+  </form>
+</div></section>
+
 <section id="friday" style="padding-top:20px"><div class="wrap"><div class="duo">
   <div class="big-card friday reveal">
     <div class="eyebrow">Every Friday · جمعہ اسپیشل</div>
@@ -510,6 +533,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   </div>
 </div></section>
 
+<div id="testimonialSlot"></div>
 <section class="visit" id="visit"><div class="wrap">
   <div class="sec-head reveal"><div class="eyebrow">Visit Us · تشریف لائیں</div><h2>Find the <span class="gold">deg</span></h2></div>
   <div class="visit-grid">
@@ -533,7 +557,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   ☎️ <a href="tel:+923178952936" style="color:var(--gold);font-weight:800">0317-8952936</a> · 🛵 Free home delivery within 3 km<br>
   Taste with love — plates starting Rs. 100 · Chicken Biryani Rs. 300.</p>
   <nav class="foot-links" aria-label="Footer">
-    <a href="#menu">Menu &amp; Order</a><a href="#shop">The Shop</a><a href="#visit">Visit Us</a>
+    <a href="#menu">Menu &amp; Order</a><a href="#checkout">Checkout</a><a href="/privacy">Privacy</a><a href="#shop">The Shop</a><a href="#visit">Visit Us</a>
     <a href="https://facebook.com/people/Arif-Khas-biryani/61585176151206/" target="_blank" rel="noopener">Facebook</a>
     <a href="https://www.instagram.com/_u/arifkhasbiryani" target="_blank" rel="noopener">Instagram</a>
     <a href="https://www.tiktok.com/@arif.khas.biryani" target="_blank" rel="noopener">TikTok</a>
@@ -699,6 +723,166 @@ fetch('/api/data?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
 </script>
 <script>
 document.querySelectorAll('img[data-img]').forEach(function(im){im.src=window.__IMG[im.dataset.img]||'';});
+</script>
+
+<script>
+(function(){
+  var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  fetch('/api/data?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    var S=d.settings||{};
+    window.__AKB_SETTINGS=S;
+
+    /* ---- settings: links, phone, hours, address, SEO, footer ---- */
+    var wa=String(S.whatsapp||'').replace(/\D/g,'');
+    if(wa){document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){
+      a.href=a.href.replace(/wa\.me\/\d+/,'wa.me/'+wa);});}
+    if(S.phone){document.querySelectorAll('a[href^="tel:"]').forEach(function(a){
+      a.href='tel:+'+(wa||a.href.replace(/\D/g,''));});
+      var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),nodes=[];
+      while(walker.nextNode())nodes.push(walker.currentNode);
+      nodes.forEach(function(n){
+        if(n.parentElement&&/SCRIPT|STYLE/.test(n.parentElement.tagName))return;
+        var t=n.nodeValue;
+        if(t.indexOf('0317-8952936')>-1)t=t.split('0317-8952936').join(S.phone);
+        if(S.hours&&t.indexOf('Open daily 11:00 AM')>-1)t=t.replace(/Open daily 11:00 AM\s*[–-]\s*11:00 PM/,S.hours);
+        if(t!==n.nodeValue)n.nodeValue=t;
+      });}
+    if(S.closedDays){var vc=document.querySelector('#visit .vcard:nth-child(3) p');
+      if(vc)vc.innerHTML+= '<br>'+esc(S.closedDays);}
+    if(S.address){var loc=document.querySelector('#visit .vcard p');
+      if(loc)loc.innerHTML=esc(S.address);}
+    [['facebook.com/people',S.facebook],['instagram.com/_u/arifkhasbiryani',S.instagram],['tiktok.com/@arif.khas.biryani',S.tiktok]].forEach(function(pair){
+      if(pair[1]&&/^https:\/\//.test(pair[1]))
+        document.querySelectorAll('a[href*="'+pair[0]+'"]').forEach(function(a){a.href=pair[1];});
+    });
+    if(S.mapsUrl&&/^https:\/\//.test(S.mapsUrl))
+      document.querySelectorAll('a[href*="google.com/maps"]').forEach(function(a){a.href=S.mapsUrl;});
+    if(S.seoTitle)document.title=S.seoTitle;
+    if(S.seoDesc){var md=document.querySelector('meta[name="description"]');if(md)md.setAttribute('content',S.seoDesc);}
+    if(S.footerText){document.querySelectorAll('footer p').forEach(function(p){
+      if(p.textContent.indexOf('©')>-1)p.textContent=S.footerText;});}
+
+    /* ---- dynamic menu from admin ---- */
+    if(Array.isArray(d.menuItems)&&d.menuItems.length&&window.MENU){
+      var grid=document.getElementById('menuGrid');
+      MENU.length=0;
+      d.menuItems.forEach(function(m){
+        MENU.push({id:m.id,name:m.name,urdu:m.urdu||'',price:m.price>0?m.price:null,
+          flag:m.available===false?'UNAVAILABLE':(m.featured?'★ FEATURED':(m.flag||m.category||'')),
+          img:m.imageUrl||(window.__IMG&&window.__IMG[m.imgKey])||'',
+          alt:m.alt||m.name,desc:m.desc||'',proof:m.proof||'',proofUrl:m.proofUrl||'',
+          category:m.category||'Menu',available:m.available!==false});
+        cart[m.id]=0;
+      });
+      Object.keys(cart).forEach(function(k){if(!MENU.some(function(m){return m.id===k;}))delete cart[k];});
+      grid.innerHTML='';
+      MENU.forEach(function(m){
+        var el=document.createElement('article');el.className='dish reveal in';
+        el.dataset.category=m.category;
+        if(!m.available)el.style.opacity='.55';
+        el.innerHTML='<div class="ph"><span class="flag">'+esc(m.flag)+'</span>'+
+          (m.img?'<img loading="lazy" decoding="async" src="'+esc(m.img)+'" alt="'+esc(m.alt)+'">':'')+'</div>'+
+          '<div class="body"><h3>'+esc(m.name)+'</h3><div class="urdu">'+esc(m.urdu)+'</div><p>'+esc(m.desc)+'</p>'+
+          (m.proof&&m.proofUrl?'<div><a class="proof" href="'+esc(m.proofUrl)+'" target="_blank" rel="noopener">'+esc(m.proof)+'</a></div>':'')+
+          '<div class="row"><div class="price">'+(m.available?(m.price?('Rs. '+m.price+' <small>/ plate</small>'):'Ask price'):'Unavailable')+'</div>'+
+          '<div class="qty" role="group" aria-label="Quantity for '+esc(m.name)+'">'+
+          '<button data-dec="'+esc(m.id)+'" aria-label="Remove one"'+(m.available?'':' disabled')+'>−</button>'+
+          '<output id="q-'+esc(m.id)+'">0</output>'+
+          '<button data-inc="'+esc(m.id)+'" aria-label="Add one"'+(m.available?'':' disabled')+'>+</button></div></div></div>';
+        grid.appendChild(el);
+      });
+      // category filter buttons
+      var cats=['All'];MENU.forEach(function(m){if(cats.indexOf(m.category)<0)cats.push(m.category);});
+      if(cats.length>2){
+        var bar=document.createElement('div');
+        bar.style.cssText='display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 22px';
+        cats.forEach(function(c){
+          var b=document.createElement('button');b.type='button';b.textContent=c;
+          b.style.cssText='cursor:pointer;border:1px solid #f59e0b;background:transparent;color:#fbbf24;border-radius:999px;padding:9px 18px;font-weight:700';
+          b.onclick=function(){
+            bar.querySelectorAll('button').forEach(function(x){x.style.background='transparent';x.style.color='#fbbf24';});
+            b.style.background='#f59e0b';b.style.color='#1a0d02';
+            grid.querySelectorAll('.dish').forEach(function(card){
+              card.style.display=(c==='All'||card.dataset.category===c)?'':'none';});
+          };
+          bar.appendChild(b);
+        });
+        grid.parentNode.insertBefore(bar,grid);
+      }
+      if(window.renderCart)renderCart();
+    }
+
+    /* ---- promotions ---- */
+    var today=new Date().toISOString().slice(0,10);
+    var promos=(d.promotions||[]).filter(function(p){return p.active&&(!p.validUntil||p.validUntil>=today);});
+    if(promos.length){
+      var slot=document.getElementById('promoSlot');
+      slot.innerHTML='<section style="padding:28px 16px"><div class="wrap" style="max-width:860px;margin:0 auto">'+
+        promos.map(function(p){
+          return '<div style="background:linear-gradient(135deg,#7f1d1d,#b91c1c);border:1px solid #f59e0b;border-radius:20px;padding:22px;margin:12px 0;text-align:center;color:#fff7ea">'+
+            '<div style="font-size:26px;font-weight:900">🔥 '+esc(p.title)+'</div>'+
+            (p.desc?'<p style="margin:8px 0 0">'+esc(p.desc)+'</p>':'')+
+            (p.validUntil?'<p style="margin:6px 0 0;color:#fde68a">Valid until '+esc(p.validUntil)+'</p>':'')+'</div>';
+        }).join('')+'</div></section>';
+    }
+
+    /* ---- testimonials (only real ones added by owner) ---- */
+    if(Array.isArray(d.testimonials)&&d.testimonials.length){
+      var tslot=document.getElementById('testimonialSlot');
+      tslot.innerHTML='<section style="padding:40px 16px"><div class="wrap" style="max-width:1000px;margin:0 auto;text-align:center">'+
+        '<div class="eyebrow">Customer Words</div><h2>What Swat <span class="gold">says</span></h2>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px;text-align:left">'+
+        d.testimonials.map(function(t){
+          return '<figure style="background:#241209;border:1px solid #5a3418;border-radius:18px;padding:18px;margin:0;color:#fff7ea">'+
+            '<blockquote style="margin:0;line-height:1.6">“'+esc(t.text)+'”</blockquote>'+
+            '<figcaption style="margin-top:10px;color:#fbbf24;font-weight:700">— '+esc(t.name)+'</figcaption></figure>';
+        }).join('')+'</div></div></section>';
+    }
+
+    /* ---- checkout ---- */
+    var form=document.getElementById('checkoutForm');
+    if(form){
+      var deliveryText=function(){
+        var dc=Number(S.deliveryCharge)||0, free=Number(S.freeDeliveryAbove)||0, min=Number(S.minOrder)||0;
+        var t=dc?('Delivery charge: Rs. '+dc+(free?(' · Free delivery on orders Rs. '+free+'+'):'')):'Delivery: Free';
+        if(min)t+=' · Minimum order Rs. '+min;
+        return t;
+      };
+      document.getElementById('coDelivery').textContent=deliveryText();
+      var summary=function(){
+        var total=0,count=0;
+        if(window.MENU)MENU.forEach(function(m){var q=cart[m.id]||0;count+=q;if(m.price)total+=m.price*q;});
+        document.getElementById('coSummary').textContent=count?
+          (count+' item(s) in cart · Subtotal Rs. '+total+' + delivery (calculated on order)'):'Your cart is empty — add plates from the menu above.';
+      };
+      summary();setInterval(summary,1200);
+      form.addEventListener('submit',function(e){
+        e.preventDefault();
+        var msg=document.getElementById('coMsg'),btn=document.getElementById('coSubmit');
+        var items=[];
+        if(window.MENU)MENU.forEach(function(m){var q=cart[m.id]||0;if(q>0)items.push({id:m.id,name:m.name,qty:q});});
+        var payload={name:document.getElementById('coName').value.trim(),
+          phone:document.getElementById('coPhone').value.trim(),
+          address:document.getElementById('coAddress').value.trim(),
+          instructions:document.getElementById('coInstructions').value.trim(),
+          website:document.getElementById('coWebsite').value,items:items};
+        if(!items.length){msg.style.color='#fca5a5';msg.textContent='Your cart is empty — add plates from the menu first.';return;}
+        btn.disabled=true;msg.style.color='#e8cfa8';msg.textContent='Recording your order…';
+        fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+          .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+          .then(function(res){
+            btn.disabled=false;
+            if(!res.ok){msg.style.color='#fca5a5';msg.textContent=res.j.error||'Order failed. Please order on WhatsApp directly.';return;}
+            msg.style.color='#86efac';
+            msg.textContent='Order recorded: '+res.j.orderId+' · Total Rs. '+res.j.total+'. Opening WhatsApp — please press Send there; the restaurant will confirm your order.';
+            window.open(res.j.whatsappUrl,'_blank');
+          })
+          .catch(function(){btn.disabled=false;msg.style.color='#fca5a5';
+            msg.textContent='Network error. Please order on WhatsApp directly.';});
+      });
+    }
+  }).catch(function(){});
+})();
 </script>
 </body>
 </html>

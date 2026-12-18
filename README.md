@@ -21,3 +21,9 @@ Allah Chowk, Saidu Sharif, Swat. Owner/admin: Sanan Nasir (nsanan160@gmail.com).
 Static site + Vercel serverless functions (`api/`). No build command needed.
 Custom domain: add later in Vercel → Project → Settings → Domains, then
 update Open Graph / structured-data URLs in `index.html` to the domain.
+
+## Dynamic upgrade
+Admin manages menu items, prices, settings, promotions, testimonials and
+recorded orders; customers check out on-site and confirm on WhatsApp.
+Docs: AUDIT.md, OWNER_MANUAL.md, DEVELOPER_HANDOVER.md, HANDOVER.md,
+TESTING.md. Env vars: see .env.example (never commit real secrets).

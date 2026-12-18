@@ -39,3 +39,17 @@ Vercel Blob (`site-data.json`), read publicly via `/api/data`.
 ## Redeploy manually
 Vercel dashboard → project → Deployments → Redeploy, or deploy the
 `main` branch of this repo. No build command; framework preset: Other.
+
+## Update — dynamic upgrade (admin, orders, settings)
+The admin now also manages: menu items (add/edit/delete/reorder,
+available/featured, photo upload), restaurant settings (phone/WhatsApp,
+hours, address, Maps, delivery charge/minimum order, social links, SEO,
+footer), promotions, testimonials, and recorded orders with statuses and
+simple analytics. Customers can check out on the website; the order is
+recorded and WhatsApp opens for them to send — the restaurant confirms on
+WhatsApp. Login uses a 12-hour session token; Logout discards it.
+See OWNER_MANUAL.md (owner guide), DEVELOPER_HANDOVER.md (technical),
+AUDIT.md (architecture/security) and TESTING.md (tests run).
+Transfer order is unchanged: GitHub repo → Vercel project + Blob store →
+change ADMIN_EMAIL/ADMIN_PASSWORD (and set SESSION_SECRET) → redeploy →
+install Vercel GitHub integration → optional custom domain.
