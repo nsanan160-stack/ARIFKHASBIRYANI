@@ -13,7 +13,7 @@ Changes save to Vercel Blob and appear on the live website immediately.
 All pictures are owner-editable in admin (**Photos & Gallery**: logo,
 owner, map, original logo, shop gallery add/delete/reorder/replace;
 dish photos inside each dish). The shop gallery also accepts **videos**
-(`type:'video'`): uploaded MP4/WebM max 4 MB (Blob `uploads/`, plays
+(`type:'video'`): uploaded MP4/WebM/MOV max 3 MB (Blob `uploads/`, plays
 inline) or a YouTube/TikTok/Facebook/Instagram link (allowlisted in
 `cleanGallery`; YouTube embeds via youtube-nocookie, others render a
 “Watch the video” link card). Only design/themes/page layout are in
@@ -60,3 +60,16 @@ AUDIT.md (architecture/security) and TESTING.md (tests run).
 Transfer order is unchanged: GitHub repo → Vercel project + Blob store →
 change ADMIN_EMAIL/ADMIN_PASSWORD (and set SESSION_SECRET) → redeploy →
 install Vercel GitHub integration → optional custom domain.
+
+## Update — texts, open badge, QR, backup, default theme
+Admin also manages: **Website Texts** (`texts` object in site-data.json;
+empty/unchanged = built-in wording, overridden English does not
+auto-translate), **Open Now/Closed badge** (computed client-side from
+`settings.hours` in Asia/Karachi, plus `settings.holidayClosed` +
+`closedMessage` holiday switch), **QR poster** (offline QR encoder
+inlined in admin.html — byte mode, level M, versions 1–10, mask 0;
+editable URL, PNG download + print view; no external API),
+**backup download / restore** (JSON export of `/api/data`; restore
+imports through the existing authenticated save flow after double
+confirm + shape validation), and **default theme**
+(`settings.defaultTheme`; visitor's saved `akb_theme` choice wins).

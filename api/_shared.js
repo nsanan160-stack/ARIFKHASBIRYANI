@@ -29,6 +29,8 @@ const DEFAULTS = {
   // gallery untouched; array = owner-managed gallery (may be empty).
   photos: {},
   gallery: null,
+  // texts: owner overrides for main website wording (empty/missing = built-in)
+  texts: {},
   settings: {
     phone: '0317-8952936',
     whatsapp: '923178952936',
@@ -45,6 +47,9 @@ const DEFAULTS = {
     seoTitle: '',
     seoDesc: '',
     footerText: '',
+    holidayClosed: false,
+    closedMessage: '',
+    defaultTheme: '',
   },
 };
 
@@ -70,6 +75,9 @@ function cleanSettings(s) {
     seoTitle: str(s.seoTitle, 160),
     seoDesc: str(s.seoDesc, 320),
     footerText: str(s.footerText, 300),
+    holidayClosed: !!(s.holidayClosed),
+    closedMessage: str(s.closedMessage, 160),
+    defaultTheme: ['royal','emerald','midnight','cream'].includes(s.defaultTheme) ? s.defaultTheme : '',
   };
 }
 
@@ -141,6 +149,19 @@ function cleanGallery(gallery) {
   }).filter((g) => g.url || g.builtin || g.videoUrl);
 }
 
+const TEXT_CAPS = { heroTagline:160, heroLead:500, menuHeading:120, menuIntro:500,
+  fridayHeading:120, fridayText:600, cateringHeading:120, cateringText:500,
+  ownerHeading:120, ownerText:900, galleryHeading:120, galleryIntro:500 };
+function cleanTexts(texts) {
+  const out = {};
+  if (!texts || typeof texts !== 'object') return out;
+  Object.keys(TEXT_CAPS).forEach((k) => {
+    const v = str(texts[k], TEXT_CAPS[k]).trim();
+    if (v) out[k] = v;
+  });
+  return out;
+}
+
 function cleanSiteData(data) {
   data = data || {};
   const prices = {
@@ -184,6 +205,7 @@ function cleanSiteData(data) {
     settings: cleanSettings(data.settings),
     photos: cleanPhotos(data.photos),
     gallery: cleanGallery(data.gallery),
+    texts: cleanTexts(data.texts),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -222,6 +244,7 @@ async function getSiteData() {
     if (!Array.isArray(merged.testimonials)) merged.testimonials = [];
     if (!merged.photos || typeof merged.photos !== 'object') merged.photos = {};
     if (!Array.isArray(merged.gallery)) merged.gallery = null;
+    if (!merged.texts || typeof merged.texts !== 'object') merged.texts = {};
     return merged;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -279,7 +302,7 @@ function clientIp(req) {
 
 module.exports = {
   DEFAULTS, SEED_MENU, str, num, httpsUrl,
-  cleanSiteData, cleanSettings, cleanMenuItems, cleanPhotos, cleanGallery, cleanVideoUrl, PHOTO_SLOTS,
+  cleanSiteData, cleanSettings, cleanMenuItems, cleanPhotos, cleanGallery, cleanVideoUrl, cleanTexts, TEXT_CAPS, PHOTO_SLOTS,
   readJsonBlob, writeJsonBlob, getSiteData, getOrders,
   signToken, verifyToken, safeEqual, rateLimited, clientIp,
 };

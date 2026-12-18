@@ -76,7 +76,7 @@
       <p class="sub">Every picture on the website can be changed here. Replace a photo, or remove it to go back to the built-in one. Dish photos are changed inside each dish above. Press <b>Save &amp; publish</b> after uploading.</p>
       <div id="photoSlots"></div>
       <h2 style="margin-top:28px">Shop gallery (“See The Shop”)</h2>
-      <p class="sub">These are the restaurant pictures and videos on the website, in order. The <b>5th item</b> shows in the wide card next to the map. Add more photos or videos, delete, or reorder — then Save &amp; publish. Videos: upload a short MP4/WebM (max 4 MB) or paste a YouTube / TikTok / Facebook / Instagram video link for longer videos.</p>
+      <p class="sub">These are the restaurant pictures and videos on the website, in order. The <b>5th item</b> shows in the wide card next to the map. Add more photos or videos, delete, or reorder — then Save &amp; publish. Videos: upload a short MP4/WebM/MOV (max 3 MB) or paste a YouTube / TikTok / Facebook / Instagram video link for longer videos.</p>
       <div id="galleryItems"></div>
       <button class="ghost" id="addGalleryPhoto" type="button">+ Add gallery photo</button>
       <button class="ghost" id="addGalleryVideo" type="button">+ Add video</button>
@@ -108,6 +108,18 @@
       <label>SEO title (optional)</label><input id="sSeoTitle">
       <label>SEO description (optional)</label><input id="sSeoDesc">
       <label>Footer text (optional, replaces copyright line)</label><input id="sFooterText">
+      <label>Default theme for new visitors</label>
+      <select id="sDefaultTheme">
+        <option value="">Royal Red &amp; Gold (standard)</option>
+        <option value="royal">1 · Royal Red &amp; Gold</option>
+        <option value="emerald">2 · Emerald Swat</option>
+        <option value="midnight">3 · Midnight Saffron</option>
+        <option value="cream">4 · Cream Classic</option>
+      </select>
+      <p class="sub">Visitors who already picked a theme on their phone keep their own choice.</p>
+      <label><input type="checkbox" id="sHolidayClosed"> Holiday / temporarily closed (shows “Closed” on the website)</label>
+      <label>Closed message (optional, shown with the Closed badge)</label>
+      <input id="sClosedMessage" placeholder="e.g. Closed for Eid — back on Monday">
     </div>
 
     <div class="card">
@@ -121,6 +133,35 @@
       <h2 style="margin-top:28px">People / Team</h2>
       <div id="people"></div>
       <button class="ghost" id="addPerson" type="button">+ Add person</button>
+    </div>
+
+    <div class="card">
+      <h2>Website Texts</h2>
+      <p class="sub">The main words on the website. They start with the current built-in text — change only what you want, then Save &amp; publish. Clear a box to go back to the built-in text. Note: changed English text will not auto-translate into Urdu/Pashto (the built-in text does).</p>
+      <div id="textFields"></div>
+    </div>
+
+    <div class="card">
+      <h2>QR Code &amp; Backup</h2>
+      <p class="sub">Print the QR poster for the shop counter — customers scan it to open the menu and order on WhatsApp.</p>
+      <label>Website link for the QR code</label>
+      <input id="qrUrl" placeholder="https://arifkhasbiryani.vercel.app">
+      <div id="qrPoster" style="background:#fff;color:#1a0d02;border-radius:16px;padding:24px;margin:16px auto;max-width:380px;text-align:center">
+        <div style="font-size:26px;font-weight:900">🍛 Arif Khaas Biryani</div>
+        <div style="font-size:16px;font-weight:700;margin:6px 0 14px">Scan to see menu &amp; order</div>
+        <canvas id="qrCanvas" width="290" height="290" style="width:290px;height:290px;max-width:100%"></canvas>
+        <div id="qrUrlText" style="font-size:14px;font-weight:700;margin-top:12px;word-break:break-all"></div>
+        <div style="font-size:14px;margin-top:4px">Allah Chowk, Saidu Sharif, Swat · 0317-8952936</div>
+      </div>
+      <button class="ghost" id="qrDownload" type="button">Download QR PNG</button>
+      <button class="ghost" id="qrPrint" type="button">Print poster</button>
+      <div class="msg" id="qrMsg"></div>
+      <h2 style="margin-top:28px">Backup</h2>
+      <p class="sub">Download a backup file of all website data (menu, prices, photos, gallery, texts, settings). Keep it safe. Restoring replaces the current website data with the backup file.</p>
+      <button class="ghost" id="backupDownload" type="button">⬇ Download backup</button>
+      <label>Restore from backup file (.json)</label>
+      <input id="backupFile" type="file" accept="application/json,.json">
+      <div class="msg" id="backupMsg"></div>
     </div>
 
     <div class="card">
@@ -148,11 +189,24 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(payload){
-  const r = await fetch('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({...payload, token})});
+  let r;
+  try {
+    r = await fetch('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({...payload, token})});
+  } catch (e) {
+    return {ok: false, status: 0, j: {error: 'Network error — check your internet and try again.'}};
+  }
   const j = await r.json().catch(()=>({}));
   if (r.status === 401) { sessionStorage.removeItem('akb_token'); token=''; }
   return {ok: r.ok, status: r.status, j};
+}
+function uploadError(status, j, kind){
+  if (status === 413) return kind === 'video'
+    ? 'Video too large — max 3 MB, or paste a TikTok/YouTube link for longer videos.'
+    : 'Image too large (max 1.5 MB).';
+  if (j && j.error) return j.error;
+  return 'Upload failed (error ' + status + '). Please try again' +
+    (kind === 'video' ? ', or paste a TikTok/YouTube link instead.' : '.');
 }
 
 /* ---------- menu items ---------- */
@@ -187,8 +241,8 @@ function itemBlock(item){
     if (file.size > 1500000) { msg.className='msg err'; msg.textContent='Image too large (max 1.5 MB).'; return; }
     msg.className='msg'; msg.textContent='Uploading…';
     const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
-    const {ok, j} = await api({action:'uploadImage', dataUrl});
-    if (!ok) { msg.className='msg err'; msg.textContent = j.error || 'Upload failed'; return; }
+    const {ok, status, j} = await api({action:'uploadImage', dataUrl});
+    if (!ok) { msg.className='msg err'; msg.textContent = uploadError(status, j, 'image'); return; }
     div.dataset.imageUrl = j.url;
     msg.className='msg ok'; msg.textContent='Photo uploaded. Press Save & publish to make it live.';
   };
@@ -272,18 +326,18 @@ async function uploadPhotoFile(file, msg){
   if (file.size > 1500000) { msg.className='msg err'; msg.textContent='Image too large (max 1.5 MB).'; return null; }
   msg.className='msg'; msg.textContent='Uploading…';
   const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
-  const {ok, j} = await api({action:'uploadImage', dataUrl});
-  if (!ok) { msg.className='msg err'; msg.textContent = j.error || 'Upload failed'; return null; }
+  const {ok, status, j} = await api({action:'uploadImage', dataUrl});
+  if (!ok) { msg.className='msg err'; msg.textContent = uploadError(status, j, 'image'); return null; }
   msg.className='msg ok'; msg.textContent='Photo uploaded. Press Save & publish to make it live.';
   return j.url;
 }
 async function uploadVideoFile(file, msg){
   if (!file) return null;
-  if (file.size > 4000000) { msg.className='msg err'; msg.textContent='Video too large. Short video max 4 MB, or paste a TikTok/YouTube link for longer videos.'; return null; }
+  if (file.size > 3000000) { msg.className='msg err'; msg.textContent='Video too large — max 3 MB, or paste a TikTok/YouTube link for longer videos.'; return null; }
   msg.className='msg'; msg.textContent='Uploading video…';
   const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
-  const {ok, j} = await api({action:'uploadVideo', dataUrl});
-  if (!ok) { msg.className='msg err'; msg.textContent = j.error || 'Upload failed'; return null; }
+  const {ok, status, j} = await api({action:'uploadVideo', dataUrl});
+  if (!ok) { msg.className='msg err'; msg.textContent = uploadError(status, j, 'video'); return null; }
   msg.className='msg ok'; msg.textContent='Video uploaded. Press Save & publish to make it live.';
   return j.url;
 }
@@ -331,8 +385,8 @@ function galleryBlock(g){
     (isVideo
       ? '<label>Video link — YouTube / TikTok / Facebook / Instagram (for longer videos)</label>' +
         '<input class="g-videourl" placeholder="https://www.youtube.com/watch?v=… or https://www.tiktok.com/@…/video/…" value="'+esc(g.videoUrl||'')+'">' +
-        '<label>…or upload a short video (MP4/WebM, max 4 MB)</label>' +
-        '<input class="g-file" type="file" accept="video/mp4,video/webm">'
+        '<label>…or upload a short video (MP4/WebM/MOV, max 3 MB)</label>' +
+        '<input class="g-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mov">'
       : '<div class="row"><div><label>Link (optional, https://…)</label><input class="g-link" value="'+esc(g.link||'')+'"></div>' +
         '<div><label>Link text</label><input class="g-linktext" value="'+esc(g.linkText||'')+'"></div></div>' +
         '<label>Replace / upload photo (JPEG/PNG/WebP, max 1.5 MB)</label>' +
@@ -382,6 +436,241 @@ function galleryBlock(g){
 $('addGalleryPhoto').onclick = () => galleryBlock({});
 $('addGalleryVideo').onclick = () => galleryBlock({type:'video'});
 
+
+/* ---------- website texts ---------- */
+const TEXT_DEFS = [
+  {key:'heroTagline', label:'Hero tagline', rows:1, builtin:'“Zaiqa jo yaad rah jaye” — taste with love.'},
+  {key:'heroLead', label:'Hero introduction paragraph', rows:3, builtin:"Saidu Sharif's beloved family biryani house at Allah Chowk, Swat. Steaming deg-fresh chicken biryani, White Biryani, White Tikka & Chargha — served with love, priced for everyone — plates start at just Rs. 100, Chicken Biryani Rs. 300."},
+  {key:'menuHeading', label:'Menu heading', rows:1, builtin:'From the deg, straight to your heart'},
+  {key:'menuIntro', label:'Menu introduction', rows:2, builtin:"Pick your plates below and send the order on WhatsApp in one tap. Plates start at Rs. 100 and Chicken Biryani is Rs. 300 — confirm today's portion & price when ordering."},
+  {key:'fridayHeading', label:'Friday section heading', rows:1, builtin:'Friday Biryani Day 🔥'},
+  {key:'fridayText', label:'Friday section text', rows:3, builtin:'The day Swat waits for. Fresh deg biryani every Friday — plates starting Rs. 100, Chicken Biryani Rs. 300 — with free home delivery within 3 km, and the whole family fed with love. Come early — the deg empties fast.'},
+  {key:'cateringHeading', label:'Catering heading', rows:1, builtin:'Deg for your gathering'},
+  {key:'cateringText', label:'Catering text', rows:2, builtin:'Weddings, walimas, office lunches and family daawats across Swat — Arif Khaas brings the deg to you.'},
+  {key:'ownerHeading', label:'Owner section heading', rows:1, builtin:'The face behind the flavour'},
+  {key:'ownerText', label:'Owner story (blank line = new paragraph)', rows:5, builtin:'Every great biryani house has a face you trust. Ours is Arif Khaas himself — flat cap, warm smile, and a promise he repeats in every video: “Taste with love.”\n\nA family business in the heart of Saidu Sharif, built plate by plate, starting at Rs. 100, so that every student, worker and family in Swat can eat well. Now his avatar stands on the logo — holding the bowl he serves you every day.'},
+  {key:'galleryHeading', label:'Shop gallery heading', rows:1, builtin:'The real place, the real pin'},
+  {key:'galleryIntro', label:'Shop gallery introduction', rows:3, builtin:'Arif Khaas Biryani Restaurant sits at Allah Chowk, Saidu Sharif, Swat — opposite Commissioner House. See the real shopfront, dining area, counter and shop board from their own social-media videos — plus their map pin and shop tours.'},
+];
+function textFieldsFill(texts){
+  const wrap = $('textFields'); wrap.innerHTML = '';
+  TEXT_DEFS.forEach(def => {
+    const label = document.createElement('label'); label.textContent = def.label;
+    const ta = document.createElement('textarea');
+    ta.rows = def.rows; ta.dataset.textKey = def.key;
+    ta.value = (texts && texts[def.key]) || def.builtin;
+    wrap.appendChild(label); wrap.appendChild(ta);
+  });
+}
+function collectTexts(){
+  const out = {};
+  document.querySelectorAll('#textFields textarea').forEach(ta => {
+    const def = TEXT_DEFS.find(d => d.key === ta.dataset.textKey);
+    const v = ta.value.trim();
+    // unchanged or cleared = built-in text (keeps design + translations)
+    if (v && def && v !== def.builtin.trim()) out[def.key] = v;
+  });
+  return out;
+}
+
+/* Minimal QR encoder (byte mode, error level M, versions 1-10, mask 0).
+   Written for this admin panel so QR codes work offline with no external API. */
+function qrMatrix(text){
+  const bytes=[...new TextEncoder().encode(text)];
+  // [totalCodewords, ecPerBlock, [[blocks,dataPerBlock],...]] for level M
+  const T=[[26,10,[[1,16]]],[44,16,[[1,28]]],[70,26,[[1,44]]],[100,18,[[2,32]]],
+    [134,24,[[2,43]]],[172,16,[[4,27]]],[196,18,[[4,31]]],[242,22,[[2,38],[2,39]]],
+    [292,22,[[3,36],[2,37]]],[346,26,[[4,43],[1,44]]]];
+  const ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const REM=[0,7,7,7,7,7,0,0,0,0];
+  let ver=0,dataCap=0;
+  for(let v=1;v<=10;v++){
+    const cap=T[v-1][2].reduce((a,[n,d])=>a+n*d,0);
+    const need=4+(v<10?8:16)+bytes.length*8;
+    if(need<=cap*8){ver=v;dataCap=cap;break;}
+  }
+  if(!ver)throw new Error('Text too long for QR code (max about 210 characters).');
+  const bits=[];
+  const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1);};
+  push(4,4);push(bytes.length,ver<10?8:16);bytes.forEach(b=>push(b,8));
+  push(0,Math.min(4,dataCap*8-bits.length));
+  while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b);}
+  for(let pad=0xec;data.length<dataCap;pad^=0xec^0x11)data.push(pad);
+  // Galois field tables
+  const EXP=new Array(512),LOG=new Array(256);let x=1;
+  for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d;}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  const rsGen=n=>{const g=new Array(n-1).fill(0);g.push(1);let root=1;
+    for(let i=0;i<n;i++){for(let j=0;j<g.length;j++){g[j]=mul(g[j],root);
+      if(j+1<g.length)g[j]^=g[j+1];}root=mul(root,2);}return g;};
+  const ecLen=T[ver-1][1],gen=rsGen(ecLen);
+  const blocks=[];let off=0;
+  T[ver-1][2].forEach(([n,d])=>{for(let k=0;k<n;k++){
+    const blk=data.slice(off,off+d);off+=d;
+    const rem=new Array(ecLen).fill(0);
+    blk.forEach(b=>{const f=b^rem.shift();rem.push(0);
+      gen.forEach((g,j)=>{if(j<ecLen)rem[j]^=mul(g,f);});});
+    blocks.push({data:blk,ec:rem});
+  }});
+  const final=[];
+  const maxD=Math.max(...blocks.map(b=>b.data.length));
+  for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.data.length)final.push(b.data[i]);});
+  for(let i=0;i<ecLen;i++)blocks.forEach(b=>final.push(b.ec[i]));
+  const finalBits=[];final.forEach(b=>push2(b));
+  function push2(b){for(let i=7;i>=0;i--)finalBits.push((b>>>i)&1);}
+  for(let i=0;i<REM[ver-1];i++)finalBits.push(0);
+  // matrix
+  const size=ver*4+17;
+  const mod=Array.from({length:size},()=>new Array(size).fill(null));
+  const set=(r,c,v)=>{if(r>=0&&r<size&&c>=0&&c<size)mod[r][c]=v;};
+  const finder=(r,c)=>{for(let dr=-1;dr<8;dr++)for(let dc=-1;dc<8;dc++){
+    const rr=r+dr,cc=c+dc;if(rr<0||rr>=size||cc<0||cc>=size)continue;
+    mod[rr][cc]=(dr>=0&&dr<7&&(dc===0||dc===6))||(dc>=0&&dc<7&&(dr===0||dr===6))||
+      (dr>=2&&dr<5&&dc>=2&&dc<5)?1:0;}};
+  finder(0,0);finder(0,size-7);finder(size-7,0);
+  for(let i=8;i<size-8;i++){mod[6][i]=i%2?0:1;mod[i][6]=i%2?0:1;}
+  const ac=ALIGN[ver-1];
+  ac.forEach(r=>ac.forEach(c=>{
+    if((r===ac[0]&&c===ac[0])||(r===ac[0]&&c===ac[ac.length-1])||(r===ac[ac.length-1]&&c===ac[0]))return;
+    for(let dr=-2;dr<3;dr++)for(let dc=-2;dc<3;dc++)
+      mod[r+dr][c+dc]=Math.max(Math.abs(dr),Math.abs(dc))!==1?1:0;
+  }));
+  mod[size-8][8]=1; // dark module
+  // reserve format areas
+  for(let i=0;i<9;i++){if(mod[8][i]===null)mod[8][i]=0;if(mod[i][8]===null)mod[i][8]=0;}
+  for(let i=0;i<8;i++){if(mod[8][size-1-i]===null)mod[8][size-1-i]=0;
+    if(mod[size-1-i][8]===null)mod[size-1-i][8]=0;}
+  if(ver>=7)for(let i=0;i<6;i++)for(let j=0;j<3;j++){mod[i][size-11+j]=0;mod[size-11+j][i]=0;}
+  // data placement, mask 0: (r+c)%2==0 flips
+  let bi=0,up=true;
+  for(let col=size-1;col>0;col-=2){
+    if(col===6)col=5;
+    for(let n=0;n<size;n++){
+      const r=up?size-1-n:n;
+      for(const c of [col,col-1]){
+        if(mod[r][c]===null){
+          let bit=bi<finalBits.length?finalBits[bi++]:0;
+          if((r+c)%2===0)bit^=1;
+          mod[r][c]=bit;
+        }
+      }
+    }
+    up=!up;
+  }
+  // format info: level M=00, mask 0
+  let fdata=0;let frem=fdata;
+  for(let i=0;i<10;i++)frem=(frem<<1)^(((frem>>>9)&1)*0x537);
+  const fmt=((fdata<<10)|frem)^0x5412;
+  const fbit=i=>(fmt>>>i)&1;
+  for(let i=0;i<6;i++)mod[i][8]=fbit(i);
+  mod[7][8]=fbit(6);mod[8][8]=fbit(7);mod[8][7]=fbit(8);
+  for(let i=9;i<15;i++)mod[8][14-i]=fbit(i);
+  for(let i=0;i<8;i++)mod[8][size-1-i]=fbit(i);
+  for(let i=8;i<15;i++)mod[size-15+i][8]=fbit(i);
+  mod[size-8][8]=1;
+  if(ver>=7){
+    let vrem=ver;for(let i=0;i<12;i++)vrem=(vrem<<1)^(((vrem>>>11)&1)*0x1f25);
+    const vinfo=(ver<<12)|vrem;
+    for(let i=0;i<18;i++){const bit=(vinfo>>>i)&1;
+      mod[Math.floor(i/3)][size-11+(i%3)]=bit;mod[size-11+(i%3)][Math.floor(i/3)]=bit;}
+  }
+  return mod;
+}
+
+/* ---------- QR poster + backup ---------- */
+function drawQr(){
+  const url = ($('qrUrl').value.trim() || location.origin);
+  $('qrUrlText').textContent = url;
+  const msg = $('qrMsg');
+  try {
+    const m = qrMatrix(url), n = m.length, quiet = 2, total = n + quiet * 2;
+    const canvas = $('qrCanvas'), ctx = canvas.getContext('2d');
+    const scale = Math.floor(canvas.width / total), size = scale * total;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000000';
+    const off = Math.floor((canvas.width - size) / 2);
+    m.forEach((row, r) => row.forEach((v, c) => {
+      if (v) ctx.fillRect(off + (c + quiet) * scale, off + (r + quiet) * scale, scale, scale);
+    }));
+    msg.className = 'msg ok'; msg.textContent = 'QR code ready — scan it with a phone camera to test.';
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = e.message || 'Could not make QR code.';
+  }
+}
+$('qrUrl').addEventListener('input', drawQr);
+$('qrDownload').onclick = () => {
+  drawQr();
+  // poster-size PNG: title + QR + link
+  const src = $('qrCanvas');
+  const c = document.createElement('canvas'); c.width = 900; c.height = 1150;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#1a0d02'; x.textAlign = 'center';
+  x.font = '900 54px system-ui, sans-serif';
+  x.fillText('Arif Khaas Biryani', 450, 100);
+  x.font = '700 36px system-ui, sans-serif';
+  x.fillText('Scan to see menu & order', 450, 160);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(src, 90, 200, 720, 720);
+  x.font = '700 30px system-ui, sans-serif';
+  x.fillText($('qrUrl').value.trim() || location.origin, 450, 990);
+  x.font = '400 30px system-ui, sans-serif';
+  x.fillText('Allah Chowk, Saidu Sharif, Swat · 0317-8952936', 450, 1050);
+  const a = document.createElement('a');
+  a.download = 'arif-khaas-biryani-qr-poster.png';
+  a.href = c.toDataURL('image/png'); a.click();
+};
+$('qrPrint').onclick = () => {
+  drawQr();
+  const w = window.open('', '_blank');
+  if (!w) { $('qrMsg').className = 'msg err'; $('qrMsg').textContent = 'Pop-up blocked — use Download QR PNG and print that file.'; return; }
+  w.document.write('<title>Arif Khaas Biryani — QR poster</title>' +
+    '<body style="font-family:system-ui;text-align:center;padding:40px">' +
+    $('qrPoster').outerHTML.replace('id="qrCanvas"', 'id="qrCanvasPrint"') +
+    '<script>var img=new Image();img.src=' + JSON.stringify($('qrCanvas').toDataURL('image/png')) +
+    ';img.style.width="290px";img.style.height="290px";' +
+    'document.getElementById("qrCanvasPrint").replaceWith(img);' +
+    'setTimeout(function(){window.print();},300);<\/script></body>');
+  w.document.close();
+};
+$('backupDownload').onclick = async () => {
+  const msg = $('backupMsg');
+  msg.className = 'msg'; msg.textContent = 'Preparing backup…';
+  try {
+    const d = await (await fetch('/api/data?t=' + Date.now(), {cache:'no-store'})).json();
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.download = 'arif-khaas-biryani-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    a.href = URL.createObjectURL(blob); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    msg.className = 'msg ok'; msg.textContent = 'Backup downloaded. Keep this file safe.';
+  } catch (e) { msg.className = 'msg err'; msg.textContent = 'Backup failed — check internet and try again.'; }
+};
+$('backupFile').onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const msg = $('backupMsg');
+  let data;
+  try { data = JSON.parse(await file.text()); }
+  catch (err) { msg.className = 'msg err'; msg.textContent = 'That file is not a valid backup (.json).'; return; }
+  if (!data || typeof data !== 'object' || !Array.isArray(data.menuItems) || !data.settings) {
+    msg.className = 'msg err'; msg.textContent = 'That file does not look like an Arif Khaas backup.'; return;
+  }
+  if (!confirm('Restore this backup? It will REPLACE the current menu, prices, photos, gallery, texts and settings on the live website.')) {
+    msg.className = 'msg'; msg.textContent = 'Restore cancelled — nothing changed.'; e.target.value = ''; return;
+  }
+  if (!confirm('Are you completely sure? Download a fresh backup first if you have not. Press OK to restore now.')) {
+    msg.className = 'msg'; msg.textContent = 'Restore cancelled — nothing changed.'; e.target.value = ''; return;
+  }
+  msg.className = 'msg'; msg.textContent = 'Restoring…';
+  const {ok, j} = await api({action:'save', data});
+  msg.className = 'msg ' + (ok ? 'ok' : 'err');
+  msg.textContent = ok ? 'Backup restored — the website now shows the backup data.' : (j.error || 'Restore failed');
+  if (ok && j.data) fill(j.data);
+  e.target.value = '';
+};
+
 /* ---------- load / save ---------- */
 function fill(d){
   D = d;
@@ -404,6 +693,12 @@ function fill(d){
   $('sDeliveryCharge').value=S.deliveryCharge||0; $('sFreeDeliveryAbove').value=S.freeDeliveryAbove||0; $('sMinOrder').value=S.minOrder||0;
   $('sFacebook').value=S.facebook||''; $('sInstagram').value=S.instagram||''; $('sTiktok').value=S.tiktok||'';
   $('sSeoTitle').value=S.seoTitle||''; $('sSeoDesc').value=S.seoDesc||''; $('sFooterText').value=S.footerText||'';
+  $('sDefaultTheme').value=S.defaultTheme||'';
+  $('sHolidayClosed').checked=!!S.holidayClosed;
+  $('sClosedMessage').value=S.closedMessage||'';
+  textFieldsFill(d.texts||{});
+  if (!$('qrUrl').value) $('qrUrl').value = location.origin;
+  drawQr();
 }
 // price fields push into matching menu items live
 document.querySelectorAll('[data-sync]').forEach(inp => {
@@ -484,7 +779,11 @@ function collect(){
       facebook: $('sFacebook').value.trim(), instagram: $('sInstagram').value.trim(),
       tiktok: $('sTiktok').value.trim(), seoTitle: $('sSeoTitle').value.trim(),
       seoDesc: $('sSeoDesc').value.trim(), footerText: $('sFooterText').value.trim(),
+      defaultTheme: $('sDefaultTheme').value,
+      holidayClosed: $('sHolidayClosed').checked,
+      closedMessage: $('sClosedMessage').value.trim(),
     },
+    texts: collectTexts(),
   };
 }
 $('saveBtn').onclick = async () => {
