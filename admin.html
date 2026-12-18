@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Arif Khaas Biryani</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#160b06;color:#fff7ea}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:28px;margin:12px 0 4px} .sub{color:#e8cfa8;margin:0 0 20px}
+  .card{background:#241209;border:1px solid #5a3418;border-radius:16px;padding:20px;margin:16px 0}
+  label{display:block;font-size:14px;color:#e8cfa8;margin:12px 0 6px}
+  input{width:100%;padding:12px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:16px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:700;background:#f59e0b;color:#1a0d02;margin-top:16px}
+  button.ghost{background:transparent;color:#fbbf24;border:1px solid #f59e0b}
+  button.danger{background:#b91c1c;color:#fff;padding:8px 12px;font-size:14px;margin:0}
+  .row{display:flex;gap:10px;align-items:end;margin:10px 0}.row>div{flex:1}
+  .msg{margin-top:14px;font-weight:600}.err{color:#fca5a5}.ok{color:#86efac}
+  a{color:#fbbf24} .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍛 Arif Khaas Biryani — Admin</h1>
+  <p class="sub">Owner login. Add or remove people, set announcement and prices. Changes go live on the website.</p>
+
+  <div class="card" id="loginCard">
+    <label>Owner email</label>
+    <input id="email" type="email" autocomplete="username" placeholder="nsanan160@gmail.com">
+    <label>Admin password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Enter admin password">
+    <button id="loginBtn">Login</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div class="card hidden" id="panel">
+    <h2>Website controls</h2>
+    <label>Announcement bar (leave empty to hide)</label>
+    <input id="announcement" placeholder="e.g. Friday Biryani Day — free delivery within 3 km">
+    <label>Starting price (Rs.)</label><input id="pStarting" type="number" min="0">
+    <label>Chicken Biryani price (Rs.)</label><input id="pChicken" type="number" min="0">
+    <label>White Biryani price (Rs.)</label><input id="pWhite" type="number" min="0">
+
+    <h2 style="margin-top:28px">People / Team</h2>
+    <div id="people"></div>
+    <button class="ghost" id="addPerson">+ Add person</button>
+    <br>
+    <button id="saveBtn">Save &amp; publish changes</button>
+    <div class="msg" id="saveMsg"></div>
+    <p><a href="/">← View website</a></p>
+  </div>
+</div>
+<script>
+let creds = null;
+const $ = id => document.getElementById(id);
+function personRow(name='', role=''){
+  const div=document.createElement('div'); div.className='row';
+  div.innerHTML='<div><label>Name</label><input class="pname" value="'+name.replace(/"/g,'&quot;')+'"></div>'+
+    '<div><label>Role</label><input class="prole" value="'+role.replace(/"/g,'&quot;')+'"></div>'+
+    '<button class="danger" type="button">Remove</button>';
+  div.querySelector('button').onclick=()=>div.remove();
+  $('people').appendChild(div);
+}
+$('addPerson').onclick=()=>personRow();
+$('loginBtn').onclick=async()=>{
+  creds={email:$('email').value.trim(),password:$('password').value};
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...creds,action:'login'})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){$('loginMsg').className='msg err';$('loginMsg').textContent=j.error||'Login failed';return;}
+  $('loginMsg').className='msg ok';$('loginMsg').textContent='Welcome, '+j.owner;
+  $('loginCard').classList.add('hidden');$('panel').classList.remove('hidden');
+  const d=await (await fetch('/api/data')).json();
+  $('announcement').value=d.announcement||'';
+  $('pStarting').value=d.prices.starting;$('pChicken').value=d.prices.chicken;$('pWhite').value=d.prices.white;
+  $('people').innerHTML='';(d.people||[]).forEach(p=>personRow(p.name,p.role));
+};
+$('saveBtn').onclick=async()=>{
+  const people=[...document.querySelectorAll('#people .row')].map(r=>({name:r.querySelector('.pname').value.trim(),role:r.querySelector('.prole').value.trim()})).filter(p=>p.name);
+  const data={announcement:$('announcement').value.trim(),people,prices:{starting:+$('pStarting').value,chicken:+$('pChicken').value,white:+$('pWhite').value}};
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...creds,action:'save',data})});
+  const j=await r.json().catch(()=>({}));
+  $('saveMsg').className='msg '+(r.ok?'ok':'err');
+  $('saveMsg').textContent=r.ok?'Saved. Changes are live on the website.':(j.error||'Save failed');
+};
+</script>
+</body>
+</html>
