@@ -41,6 +41,10 @@
     <label>Starting price (Rs.)</label><input id="pStarting" type="number" min="0">
     <label>Chicken Biryani price (Rs.)</label><input id="pChicken" type="number" min="0">
     <label>White Biryani price (Rs.)</label><input id="pWhite" type="number" min="0">
+    <label>White Tikka Biryani price (Rs., 0 = ask price)</label><input id="pTikka" type="number" min="0">
+    <label>Chargha Biryani price (Rs., 0 = ask price)</label><input id="pChargha" type="number" min="0">
+    <label>Degi Full Deg price (Rs., 0 = ask price)</label><input id="pDegi" type="number" min="0">
+    <label>1 KG Family Pack price (Rs., 0 = ask price)</label><input id="pKg" type="number" min="0">
 
     <h2 style="margin-top:28px">Menu Categories</h2>
     <p class="sub">Add a category, then one item per line: <b>Name | Price | Description</b></p>
@@ -89,7 +93,7 @@ $('loginBtn').onclick=async()=>{
   $('loginCard').classList.add('hidden');$('panel').classList.remove('hidden');
   const d=await (await fetch('/api/data')).json();
   $('announcement').value=d.announcement||'';
-  $('pStarting').value=d.prices.starting;$('pChicken').value=d.prices.chicken;$('pWhite').value=d.prices.white;
+  $('pStarting').value=d.prices.starting;$('pChicken').value=d.prices.chicken;$('pWhite').value=d.prices.white;$('pTikka').value=d.prices.tikka||0;$('pChargha').value=d.prices.chargha||0;$('pDegi').value=d.prices.degi||0;$('pKg').value=d.prices.kg||0;
   $('people').innerHTML='';(d.people||[]).forEach(p=>personRow(p.name,p.role));
   $('categories').innerHTML='';(d.categories||[]).forEach(c=>categoryBlock(c.name,c.items));
 };
@@ -102,7 +106,7 @@ $('saveBtn').onclick=async()=>{
       return {name:parts[0]||'',price:+parts[1]||0,desc:parts[2]||''};
     }).filter(i=>i.name)
   })).filter(c=>c.name);
-  const data={announcement:$('announcement').value.trim(),people,categories,prices:{starting:+$('pStarting').value,chicken:+$('pChicken').value,white:+$('pWhite').value}};
+  const data={announcement:$('announcement').value.trim(),people,categories,prices:{starting:+$('pStarting').value,chicken:+$('pChicken').value,white:+$('pWhite').value,tikka:+$('pTikka').value,chargha:+$('pChargha').value,degi:+$('pDegi').value,kg:+$('pKg').value}};
   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...creds,action:'save',data})});
   const j=await r.json().catch(()=>({}));
   $('saveMsg').className='msg '+(r.ok?'ok':'err');

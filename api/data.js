@@ -3,7 +3,7 @@ const { list } = require('@vercel/blob');
 const DEFAULTS = {
   announcement: '',
   people: [{ name: 'Arif Khaas', role: 'Owner' }],
-  prices: { starting: 100, chicken: 300, white: 350 },
+  prices: { starting: 100, chicken: 300, white: 350, tikka: 0, chargha: 0, degi: 0, kg: 0 },
   categories: [],
 };
 

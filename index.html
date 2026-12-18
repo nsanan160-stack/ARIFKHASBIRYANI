@@ -632,7 +632,31 @@ var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isInt
 document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
 </script>
 <script>
-fetch('/api/data').then(r=>r.json()).then(d=>{
+fetch('/api/data?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  if(d.prices){
+    var P=d.prices, byId={sig:P.chicken,white:P.white,tikka:P.tikka,chargha:P.chargha,degi:P.degi,kg:P.kg};
+    if(window.MENU){MENU.forEach(function(m){if(byId[m.id]!==undefined)m.price=byId[m.id]>0?byId[m.id]:null;});}
+    document.querySelectorAll('#menuGrid .dish').forEach(function(card,i){
+      var m=MENU[i];if(!m)return;
+      var pr=card.querySelector('.price');
+      if(pr)pr.innerHTML=m.price?('Rs. '+m.price+' <small>/ plate</small>'):'Ask price';
+      var fl=card.querySelector('.flag');
+      if(fl&&i===0)fl.textContent='SIGNATURE · RS. '+P.chicken;
+    });
+    // update every visible price mention (hero, stats, marquee, footer, Friday)
+    var swap=[[/(Rs\.|RS\.)\s*300\b/g,'$1 '+P.chicken],[/(Rs\.|RS\.)\s*350\b/g,'$1 '+P.white],[/(Rs\.|RS\.)\s*100\b/g,'$1 '+P.starting],[/(starting at|STARTING|from|From)\s+(Rs\.|RS\.)\s*\d+/g,'$1 $2 '+P.starting]];
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      if(n.parentElement&&/SCRIPT|STYLE/.test(n.parentElement.tagName))return;
+      var t=n.nodeValue;
+      // menu card prices already set above; skip .price elements
+      if(n.parentElement&&n.parentElement.closest&&n.parentElement.closest('.price'))return;
+      swap.forEach(function(pair){t=t.replace(pair[0],pair[1]);});
+      if(t!==n.nodeValue)n.nodeValue=t;
+    });
+    if(window.renderCart)renderCart();
+  }
   if(d.announcement){var b=document.createElement('div');b.textContent=d.announcement;
     b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#b91c1c;color:#fff;text-align:center;padding:10px 16px;font:700 15px system-ui';
     document.body.appendChild(b);}

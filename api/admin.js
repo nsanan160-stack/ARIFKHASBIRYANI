@@ -34,6 +34,10 @@ module.exports = async (req, res) => {
         starting: Number(data && data.prices && data.prices.starting) || 100,
         chicken: Number(data && data.prices && data.prices.chicken) || 300,
         white: Number(data && data.prices && data.prices.white) || 350,
+        tikka: Number(data && data.prices && data.prices.tikka) || 0,
+        chargha: Number(data && data.prices && data.prices.chargha) || 0,
+        degi: Number(data && data.prices && data.prices.degi) || 0,
+        kg: Number(data && data.prices && data.prices.kg) || 0,
       },
       categories: Array.isArray(data && data.categories)
         ? data.categories.slice(0, 30).map((c) => ({
