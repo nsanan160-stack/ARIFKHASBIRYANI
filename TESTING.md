@@ -29,7 +29,17 @@ with an in-memory Blob stub and test env credentials:
 - Empty order POST → 400 validation error.
 - One real test order (customer name "TEST DELETE") recorded; ID reported
   to the account holder for deletion in admin → Orders.
-(Results appended after deployment — see git history / final report.)
+Executed 2026-12-19 PKT after deployment dpl_6rXzHfVqAJnoJaT3oNyyAi3xmd6P
+(commit 8e7ca8531c80d3f916e5140df7cf52e3de9c3e12):
+- /, /admin, /api/data, /privacy, /sitemap.xml, /robots.txt → 200;
+  unknown path → 404. /api/data returns settings + seeded menuItems with
+  the owner's current saved prices applied (chicken was Rs.500 at test
+  time — owner was actively testing prices; not changed by the agent).
+- Wrong admin login → 401. Unauthenticated save → 401.
+- Empty order POST → 400 "Please enter your name."
+- Real test order recorded: ID AKB-MXTEGAE4-1EAF, customer "TEST DELETE",
+  1 × Chicken Biryani, total Rs.500, WhatsApp URL correct.
+  Account holder: delete it in admin → Orders.
 
 ## NOT tested by implementing agent (needs admin password / owner)
 - Live admin login, save, image upload, order status/delete in production.
