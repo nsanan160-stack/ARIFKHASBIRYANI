@@ -76,9 +76,10 @@
       <p class="sub">Every picture on the website can be changed here. Replace a photo, or remove it to go back to the built-in one. Dish photos are changed inside each dish above. Press <b>Save &amp; publish</b> after uploading.</p>
       <div id="photoSlots"></div>
       <h2 style="margin-top:28px">Shop gallery (“See The Shop”)</h2>
-      <p class="sub">These are the restaurant pictures on the website, in order. The <b>5th photo</b> shows in the wide card next to the map. Add more photos, delete, or reorder — then Save &amp; publish.</p>
+      <p class="sub">These are the restaurant pictures and videos on the website, in order. The <b>5th item</b> shows in the wide card next to the map. Add more photos or videos, delete, or reorder — then Save &amp; publish. Videos: upload a short MP4/WebM (max 4 MB) or paste a YouTube / TikTok / Facebook / Instagram video link for longer videos.</p>
       <div id="galleryItems"></div>
       <button class="ghost" id="addGalleryPhoto" type="button">+ Add gallery photo</button>
+      <button class="ghost" id="addGalleryVideo" type="button">+ Add video</button>
     </div>
 
     <div class="card">
@@ -276,6 +277,16 @@ async function uploadPhotoFile(file, msg){
   msg.className='msg ok'; msg.textContent='Photo uploaded. Press Save & publish to make it live.';
   return j.url;
 }
+async function uploadVideoFile(file, msg){
+  if (!file) return null;
+  if (file.size > 4000000) { msg.className='msg err'; msg.textContent='Video too large. Short video max 4 MB, or paste a TikTok/YouTube link for longer videos.'; return null; }
+  msg.className='msg'; msg.textContent='Uploading video…';
+  const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+  const {ok, j} = await api({action:'uploadVideo', dataUrl});
+  if (!ok) { msg.className='msg err'; msg.textContent = j.error || 'Upload failed'; return null; }
+  msg.className='msg ok'; msg.textContent='Video uploaded. Press Save & publish to make it live.';
+  return j.url;
+}
 function photoSlotBlock(def, url){
   const div = document.createElement('div'); div.className = 'subcard photo-slot';
   div.dataset.slot = def.slot; div.dataset.url = url || '';
@@ -303,28 +314,65 @@ function photoSlotBlock(def, url){
 }
 function galleryBlock(g){
   g = g || {};
+  const isVideo = g.type === 'video';
   const div = document.createElement('div'); div.className = 'subcard gallery-item';
-  div.dataset.id = g.id || ('photo' + Date.now().toString(36));
+  div.dataset.id = g.id || ((isVideo ? 'video' : 'photo') + Date.now().toString(36));
+  div.dataset.type = isVideo ? 'video' : 'image';
   div.dataset.builtin = g.builtin || ''; div.dataset.url = g.url || '';
+  const state = isVideo
+    ? (g.videoUrl ? 'Video link' : (g.url ? 'Your uploaded video' : 'New video — upload or paste a link below'))
+    : (g.url ? 'Your uploaded photo' : (g.builtin ? 'Built-in photo' : 'New photo — upload below'));
   div.innerHTML =
-    '<div class="row" style="align-items:center"><img class="thumb g-thumb" alt="">' +
-    '<div><span class="badge g-state">'+(g.url ? 'Your uploaded photo' : (g.builtin ? 'Built-in photo' : 'New photo — upload below'))+'</span></div></div>' +
-    '<label>Photo title</label><input class="g-title" value="'+esc(g.title||'')+'">' +
+    '<div class="row" style="align-items:center"><span class="g-preview"></span>' +
+    '<div><span class="badge">'+(isVideo ? '🎬 VIDEO' : '🖼️ PHOTO')+'</span> ' +
+    '<span class="badge g-state">'+state+'</span></div></div>' +
+    '<label>'+(isVideo ? 'Video' : 'Photo')+' title</label><input class="g-title" value="'+esc(g.title||'')+'">' +
     '<label>Caption</label><textarea class="g-caption" rows="2">'+esc(g.caption||'')+'</textarea>' +
-    '<div class="row"><div><label>Link (optional, https://…)</label><input class="g-link" value="'+esc(g.link||'')+'"></div>' +
-    '<div><label>Link text</label><input class="g-linktext" value="'+esc(g.linkText||'')+'"></div></div>' +
-    '<label>Replace / upload photo (JPEG/PNG/WebP, max 1.5 MB)</label>' +
-    '<input class="g-file" type="file" accept="image/jpeg,image/png,image/webp">' +
+    (isVideo
+      ? '<label>Video link — YouTube / TikTok / Facebook / Instagram (for longer videos)</label>' +
+        '<input class="g-videourl" placeholder="https://www.youtube.com/watch?v=… or https://www.tiktok.com/@…/video/…" value="'+esc(g.videoUrl||'')+'">' +
+        '<label>…or upload a short video (MP4/WebM, max 4 MB)</label>' +
+        '<input class="g-file" type="file" accept="video/mp4,video/webm">'
+      : '<div class="row"><div><label>Link (optional, https://…)</label><input class="g-link" value="'+esc(g.link||'')+'"></div>' +
+        '<div><label>Link text</label><input class="g-linktext" value="'+esc(g.linkText||'')+'"></div></div>' +
+        '<label>Replace / upload photo (JPEG/PNG/WebP, max 1.5 MB)</label>' +
+        '<input class="g-file" type="file" accept="image/jpeg,image/png,image/webp">') +
     '<div style="margin-top:12px"><button class="ghost small g-up" type="button">↑ Move up</button>' +
     '<button class="ghost small g-down" type="button">↓ Move down</button>' +
-    '<button class="danger g-del" type="button">Delete photo</button></div>' +
+    '<button class="danger g-del" type="button">Delete '+(isVideo ? 'video' : 'photo')+'</button></div>' +
     '<div class="msg g-msg"></div>';
-  const thumb = div.querySelector('.g-thumb');
-  const paint = async () => { thumb.src = div.dataset.url || await builtinImg(div.dataset.builtin); };
+  const preview = div.querySelector('.g-preview');
+  const paint = async () => {
+    preview.innerHTML = '';
+    if (isVideo) {
+      if (div.dataset.url) {
+        const v = document.createElement('video');
+        v.className = 'thumb'; v.src = div.dataset.url; v.muted = true; v.controls = true;
+        v.preload = 'metadata'; v.playsInline = true;
+        preview.appendChild(v);
+      } else {
+        const sp = document.createElement('span'); sp.className = 'badge';
+        sp.textContent = div.querySelector('.g-videourl').value.trim() ? '▶ Linked video' : '▶ No video yet';
+        preview.appendChild(sp);
+      }
+    } else {
+      const im = document.createElement('img'); im.className = 'thumb'; im.alt = '';
+      im.src = div.dataset.url || await builtinImg(div.dataset.builtin);
+      preview.appendChild(im);
+    }
+  };
   paint();
+  if (isVideo) div.querySelector('.g-videourl').addEventListener('input', paint);
   div.querySelector('.g-file').onchange = async (e) => {
-    const u = await uploadPhotoFile(e.target.files[0], div.querySelector('.g-msg'));
-    if (u) { div.dataset.url = u; div.querySelector('.g-state').textContent = 'Your uploaded photo'; paint(); }
+    const msg = div.querySelector('.g-msg');
+    const u = isVideo ? await uploadVideoFile(e.target.files[0], msg)
+                      : await uploadPhotoFile(e.target.files[0], msg);
+    if (u) {
+      div.dataset.url = u;
+      if (isVideo) div.querySelector('.g-videourl').value = '';
+      div.querySelector('.g-state').textContent = isVideo ? 'Your uploaded video' : 'Your uploaded photo';
+      paint();
+    }
   };
   div.querySelector('.g-del').onclick = () => div.remove();
   div.querySelector('.g-up').onclick = () => { const p = div.previousElementSibling; if (p) div.parentNode.insertBefore(div, p); };
@@ -332,6 +380,7 @@ function galleryBlock(g){
   $('galleryItems').appendChild(div);
 }
 $('addGalleryPhoto').onclick = () => galleryBlock({});
+$('addGalleryVideo').onclick = () => galleryBlock({type:'video'});
 
 /* ---------- load / save ---------- */
 function fill(d){
@@ -410,14 +459,21 @@ function collect(){
     })).filter(t => t.name && t.text),
     photos: Object.fromEntries([...document.querySelectorAll('.photo-slot')]
       .filter(div => div.dataset.url).map(div => [div.dataset.slot, div.dataset.url])),
-    gallery: [...document.querySelectorAll('.gallery-item')].map(div => ({
-      id: div.dataset.id, builtin: div.dataset.builtin, url: div.dataset.url,
-      title: div.querySelector('.g-title').value.trim(),
-      caption: div.querySelector('.g-caption').value.trim(),
-      link: div.querySelector('.g-link').value.trim(),
-      linkText: div.querySelector('.g-linktext').value.trim(),
-      alt: div.querySelector('.g-title').value.trim(),
-    })).filter(g => g.url || g.builtin),
+    gallery: [...document.querySelectorAll('.gallery-item')].map(div => {
+      const isVideo = div.dataset.type === 'video';
+      const videoUrl = isVideo ? div.querySelector('.g-videourl').value.trim() : '';
+      return {
+        id: div.dataset.id, type: isVideo ? 'video' : 'image',
+        builtin: isVideo ? '' : div.dataset.builtin,
+        url: videoUrl ? '' : div.dataset.url,
+        videoUrl,
+        title: div.querySelector('.g-title').value.trim(),
+        caption: div.querySelector('.g-caption').value.trim(),
+        link: isVideo ? '' : div.querySelector('.g-link').value.trim(),
+        linkText: isVideo ? '' : div.querySelector('.g-linktext').value.trim(),
+        alt: div.querySelector('.g-title').value.trim(),
+      };
+    }).filter(g => g.url || g.builtin || g.videoUrl),
     settings: {
       phone: $('sPhone').value.trim(), whatsapp: $('sWhatsapp').value.trim(),
       hours: $('sHours').value.trim(), closedDays: $('sClosedDays').value.trim(),

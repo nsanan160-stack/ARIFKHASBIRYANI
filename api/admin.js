@@ -70,6 +70,23 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, url: blob.url });
     }
 
+    if (action === 'uploadVideo') {
+      const dataUrl = String(body.dataUrl || '');
+      const m = dataUrl.match(/^data:video\/(mp4|webm);base64,([A-Za-z0-9+/=]+)$/);
+      if (!m) return res.status(400).json({ error: 'Only MP4 or WebM videos are allowed. Short video max 4 MB, or paste a TikTok/YouTube link for longer videos.' });
+      const buf = Buffer.from(m[2], 'base64');
+      if (buf.length > 4000000) return res.status(400).json({ error: 'Video too large. Short video max 4 MB, or paste a TikTok/YouTube link for longer videos.' });
+      // Verify magic bytes: MP4 has 'ftyp' at offset 4; WebM starts 1A 45 DF A3.
+      const isMp4 = buf.length > 12 && buf.slice(4, 8).toString() === 'ftyp';
+      const isWebm = buf.length > 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+      if ((m[1] === 'mp4' && !isMp4) || (m[1] === 'webm' && !isWebm)) {
+        return res.status(400).json({ error: 'Video file does not match its type.' });
+      }
+      const name = 'uploads/' + Date.now() + '-' + crypto.randomBytes(6).toString('hex') + '.' + m[1];
+      const blob = await put(name, buf, { access: 'public', contentType: 'video/' + m[1], cacheControlMaxAge: 31536000 });
+      return res.status(200).json({ ok: true, url: blob.url });
+    }
+
     if (action === 'listOrders') {
       const orders = await getOrders();
       return res.status(200).json({ ok: true, orders: orders.slice().reverse() });

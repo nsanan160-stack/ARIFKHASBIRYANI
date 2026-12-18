@@ -109,6 +109,15 @@ function cleanPhotos(photos) {
   });
   return out;
 }
+const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'tiktok.com', 'facebook.com', 'fb.watch', 'instagram.com'];
+function cleanVideoUrl(v) {
+  const s = httpsUrl(v, 600);
+  if (!s) return '';
+  try {
+    const host = new URL(s).hostname.toLowerCase();
+    return VIDEO_HOSTS.some((h) => host === h || host.endsWith('.' + h)) ? s : '';
+  } catch (e) { return ''; }
+}
 function cleanGallery(gallery) {
   if (!Array.isArray(gallery)) return null;
   const seen = new Set();
@@ -116,17 +125,20 @@ function cleanGallery(gallery) {
     let id = str(g && g.id, 40).replace(/[^a-zA-Z0-9_-]/g, '') || ('photo' + idx);
     while (seen.has(id)) id += 'x';
     seen.add(id);
+    const type = (g && g.type) === 'video' ? 'video' : 'image';
     return {
       id,
-      builtin: str(g && g.builtin, 10).replace(/[^a-zA-Z0-9]/g, ''),
+      type,
+      builtin: type === 'video' ? '' : str(g && g.builtin, 10).replace(/[^a-zA-Z0-9]/g, ''),
       url: httpsUrl(g && g.url, 600),
+      videoUrl: type === 'video' ? cleanVideoUrl(g && g.videoUrl) : '',
       title: str(g && g.title, 80),
       caption: str(g && g.caption, 300),
       link: httpsUrl(g && g.link, 500),
       linkText: str(g && g.linkText, 60),
       alt: str(g && g.alt, 160),
     };
-  }).filter((g) => g.url || g.builtin);
+  }).filter((g) => g.url || g.builtin || g.videoUrl);
 }
 
 function cleanSiteData(data) {
@@ -267,7 +279,7 @@ function clientIp(req) {
 
 module.exports = {
   DEFAULTS, SEED_MENU, str, num, httpsUrl,
-  cleanSiteData, cleanSettings, cleanMenuItems, cleanPhotos, cleanGallery, PHOTO_SLOTS,
+  cleanSiteData, cleanSettings, cleanMenuItems, cleanPhotos, cleanGallery, cleanVideoUrl, PHOTO_SLOTS,
   readJsonBlob, writeJsonBlob, getSiteData, getOrders,
   signToken, verifyToken, safeEqual, rateLimited, clientIp,
 };

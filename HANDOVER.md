@@ -12,7 +12,11 @@ Log in at `/admin` with the owner email + admin password:
 Changes save to Vercel Blob and appear on the live website immediately.
 All pictures are owner-editable in admin (**Photos & Gallery**: logo,
 owner, map, original logo, shop gallery add/delete/reorder/replace;
-dish photos inside each dish). Only design/themes/page layout are in
+dish photos inside each dish). The shop gallery also accepts **videos**
+(`type:'video'`): uploaded MP4/WebM max 4 MB (Blob `uploads/`, plays
+inline) or a YouTube/TikTok/Facebook/Instagram link (allowlisted in
+`cleanGallery`; YouTube embeds via youtube-nocookie, others render a
+“Watch the video” link card). Only design/themes/page layout are in
 code (`index.html`) and need a developer edit + redeploy to change.
 
 ## Authentication

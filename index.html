@@ -897,6 +897,15 @@ document.querySelectorAll('img[data-img]').forEach(function(im){im.src=window.__
   }).catch(function(){});
 })();
 </script>
+<style id="gallery-video-css">
+.shop-photo video,.shop-card video{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#000}
+.shop-card video{aspect-ratio:auto;height:100%;min-height:320px}
+.shop-photo .g-embed,.shop-card .g-embed{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+.shop-photo .g-watch,.shop-card .g-watch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:3/4;background:linear-gradient(150deg,#3a1408,#160b06);color:var(--gold,#f5c542);text-decoration:none;font-weight:800;text-align:center;padding:20px}
+.shop-card .g-watch{aspect-ratio:auto;min-height:320px;height:100%}
+.shop-photo .g-watch .play,.shop-card .g-watch .play{width:64px;height:64px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:26px;padding-left:5px}
+@media(max-width:880px){.shop-card video,.shop-card .g-watch{min-height:240px}}
+</style>
 <script>
 /* photos-gallery: owner-replaceable pictures from admin (additive).
    No photos/gallery in data = built-in pictures, page unchanged. */
@@ -931,13 +940,56 @@ document.querySelectorAll('img[data-img]').forEach(function(im){im.src=window.__
         a.textContent=g.linkText||'See more →';fc.appendChild(a);}
       return fc;
     };
+    var ytId=function(u){
+      try{var x=new URL(u),h=x.hostname.toLowerCase();
+        if(h==='youtu.be')return x.pathname.slice(1).split('/')[0];
+        if(h==='youtube.com'||h.endsWith('.youtube.com')){
+          if(x.searchParams.get('v'))return x.searchParams.get('v');
+          var p=x.pathname.split('/').filter(Boolean);
+          if(['shorts','embed','live'].indexOf(p[0])>-1)return p[1]||'';
+        }
+      }catch(e){}
+      return '';
+    };
+    var videoMedia=function(g){
+      if(ok(g.url)&&/\.(mp4|webm)(\?|$)/i.test(g.url)){
+        var v=document.createElement('video');
+        v.controls=true;v.playsInline=true;v.preload='metadata';v.src=g.url;
+        v.setAttribute('aria-label',g.alt||g.title||'Arif Khaas Biryani video');
+        return v;
+      }
+      if(ok(g.videoUrl)){
+        var id=ytId(g.videoUrl);
+        if(id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)){
+          var f=document.createElement('iframe');f.className='g-embed';
+          f.src='https://www.youtube-nocookie.com/embed/'+id;
+          f.title=g.title||'Arif Khaas Biryani video';f.loading='lazy';
+          f.allow='accelerometer; encrypted-media; picture-in-picture';f.allowFullscreen=true;
+          f.referrerPolicy='strict-origin-when-cross-origin';
+          return f;
+        }
+        /* TikTok/Facebook/Instagram embeds are unreliable: honest link card */
+        var a=document.createElement('a');a.className='g-watch';
+        a.href=g.videoUrl;a.target='_blank';a.rel='noopener';
+        var play=document.createElement('span');play.className='play';play.textContent='\u25B6';
+        var label=document.createElement('span');label.textContent='Watch the video';
+        a.appendChild(play);a.appendChild(label);
+        return a;
+      }
+      return null;
+    };
     var fillFigure=function(fig,g){
-      var im=fig.querySelector('img')||document.createElement('img');
-      im.loading='lazy';im.decoding='async';
-      im.src=ok(g.url)?g.url:(IMG[g.builtin]||'');
-      im.alt=g.alt||g.title||'Arif Khaas Biryani Restaurant photo';
-      if(!im.parentNode)fig.appendChild(im);
-      var old=fig.querySelector('figcaption');if(old)old.remove();
+      var oldCap=fig.querySelector('figcaption');if(oldCap)oldCap.remove();
+      fig.querySelectorAll('img,video,iframe,.g-watch').forEach(function(n){n.remove();});
+      var media=(g.type==='video')?videoMedia(g):null;
+      if(media){fig.appendChild(media);}
+      else{
+        var im=document.createElement('img');
+        im.loading='lazy';im.decoding='async';
+        im.src=ok(g.url)?g.url:(IMG[g.builtin]||'');
+        im.alt=g.alt||g.title||'Arif Khaas Biryani Restaurant photo';
+        fig.appendChild(im);
+      }
       fig.appendChild(caption(g));
       fig.style.display='';
     };

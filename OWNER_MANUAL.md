@@ -39,6 +39,15 @@ wide card next to the map): edit title/caption/link, replace the photo,
 delete, reorder with ↑ / ↓, or **+ Add gallery photo** for more.
 Always press **Save & publish** after uploading, then refresh the website.
 
+## 5c. Add a video to the shop gallery
+Admin → **Photos & Gallery** → **+ Add video** → title and caption, then
+either paste a **YouTube / TikTok / Facebook / Instagram video link**
+(best for longer videos; YouTube plays on the website, the others show a
+“Watch the video” card that opens the post) **or** upload a short
+**MP4/WebM video, max 4 MB** (plays directly on the website). Reorder
+with ↑ / ↓ or delete like a photo. Press **Save & publish**, then refresh
+the website to check it plays.
+
 ## 6. Announcement & promotions
 Announcement bar: type a short message (empty = hidden) → Save.
 Promotions: **+ Add promotion** → title, description, optional end date,
