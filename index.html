@@ -309,6 +309,18 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   .shop-photos figure,.gallery figure{margin:0!important}
 }
 </style>
+<style id="price-orbit-fix">
+.price-orbit .core{inset:24px;padding:6px;text-align:center;overflow:hidden}
+.price-orbit .core small{font-size:9px;letter-spacing:.14em;white-space:nowrap}
+.price-orbit .core strong{font-size:23px;white-space:nowrap;letter-spacing:-.02em}
+.price-orbit .spin{animation:spin 14s linear infinite!important;transform-origin:50% 50%}
+@media (max-width:820px){
+  .price-orbit{width:126px!important;height:126px!important;left:-4px!important;top:-18px!important}
+  .price-orbit .core{inset:25px}
+  .price-orbit .core strong{font-size:20px}
+  .price-orbit .core small{font-size:8px}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
