@@ -10,8 +10,10 @@ Log in at `/admin` with the owner email + admin password:
 - Add / remove **people** (team)
 - Announcement bar, starting / chicken / white biryani prices
 Changes save to Vercel Blob and appear on the live website immediately.
-Design, photos, themes and page layout are in code (`index.html`) and
-need a developer edit + redeploy to change.
+All pictures are owner-editable in admin (**Photos & Gallery**: logo,
+owner, map, original logo, shop gallery add/delete/reorder/replace;
+dish photos inside each dish). Only design/themes/page layout are in
+code (`index.html`) and need a developer edit + redeploy to change.
 
 ## Authentication
 There is **no Supabase**. Admin login is a serverless function
@@ -45,7 +47,8 @@ The admin now also manages: menu items (add/edit/delete/reorder,
 available/featured, photo upload), restaurant settings (phone/WhatsApp,
 hours, address, Maps, delivery charge/minimum order, social links, SEO,
 footer), promotions, testimonials, and recorded orders with statuses and
-simple analytics. Customers can check out on the website; the order is
+simple analytics. Photos/gallery: `photos` slot overrides +
+`gallery` array in site-data.json (null gallery = built-in gallery). Customers can check out on the website; the order is
 recorded and WhatsApp opens for them to send — the restaurant confirms on
 WhatsApp. Login uses a 12-hour session token; Logout discards it.
 See OWNER_MANUAL.md (owner guide), DEVELOPER_HANDOVER.md (technical),

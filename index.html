@@ -897,6 +897,60 @@ document.querySelectorAll('img[data-img]').forEach(function(im){im.src=window.__
   }).catch(function(){});
 })();
 </script>
+<script>
+/* photos-gallery: owner-replaceable pictures from admin (additive).
+   No photos/gallery in data = built-in pictures, page unchanged. */
+(function(){try{
+  fetch('/api/data?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    var IMG=window.__IMG||{};
+    var ok=function(u){return typeof u==='string'&&/^https:\/\//i.test(u);};
+    /* fixed slots: logo / owner / map / original logo */
+    var slotKey={logo:'i0',owner:'i1',map:'i7',originalLogo:'i11'};
+    var photos=d.photos||{};
+    Object.keys(slotKey).forEach(function(slot){
+      if(!ok(photos[slot]))return;
+      document.querySelectorAll('img[data-img="'+slotKey[slot]+'"]').forEach(function(im){im.src=photos[slot];});
+    });
+    /* bottom dish strip follows dish photos set in admin */
+    var strip=document.querySelectorAll('.gallery figure img');
+    var dishIds=['sig','white','chargha'];
+    (d.menuItems||[]).forEach(function(m){
+      var i=dishIds.indexOf(m.id);
+      if(i>-1&&strip[i]&&ok(m.imageUrl))strip[i].src=m.imageUrl;
+    });
+    /* shop gallery (only when owner has saved a gallery list) */
+    if(!Array.isArray(d.gallery))return;
+    var grid=document.querySelector('.shop-photos');
+    var wide=document.querySelector('.shop-grid figure.shop-card');
+    if(!grid)return;
+    var caption=function(g){
+      var fc=document.createElement('figcaption');
+      if(g.title){var b=document.createElement('b');b.textContent=g.title;fc.appendChild(b);}
+      if(g.caption)fc.appendChild(document.createTextNode(g.caption));
+      if(ok(g.link)){var a=document.createElement('a');a.href=g.link;a.target='_blank';a.rel='noopener';
+        a.textContent=g.linkText||'See more →';fc.appendChild(a);}
+      return fc;
+    };
+    var fillFigure=function(fig,g){
+      var im=fig.querySelector('img')||document.createElement('img');
+      im.loading='lazy';im.decoding='async';
+      im.src=ok(g.url)?g.url:(IMG[g.builtin]||'');
+      im.alt=g.alt||g.title||'Arif Khaas Biryani Restaurant photo';
+      if(!im.parentNode)fig.appendChild(im);
+      var old=fig.querySelector('figcaption');if(old)old.remove();
+      fig.appendChild(caption(g));
+      fig.style.display='';
+    };
+    grid.innerHTML='';
+    d.gallery.forEach(function(g,i){
+      if(i===4&&wide){fillFigure(wide,g);return;}
+      var fig=document.createElement('figure');fig.className='shop-photo reveal in';
+      fillFigure(fig,g);grid.appendChild(fig);
+    });
+    if(d.gallery.length<=4&&wide)wide.style.display='none';
+  }).catch(function(){});
+}catch(_){}})();
+</script>
 <!-- i18n-ur-ps: additive Urdu/Pashto switcher; default English unchanged -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">

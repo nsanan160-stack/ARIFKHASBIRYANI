@@ -24,6 +24,11 @@ const DEFAULTS = {
   menuItems: SEED_MENU,
   promotions: [],
   testimonials: [],
+  // photos: fixed picture slot overrides {logo, owner, map, originalLogo}
+  // (empty/missing = built-in picture). gallery: null = built-in shop
+  // gallery untouched; array = owner-managed gallery (may be empty).
+  photos: {},
+  gallery: null,
   settings: {
     phone: '0317-8952936',
     whatsapp: '923178952936',
@@ -94,6 +99,36 @@ function cleanMenuItems(items) {
   }).filter((i) => i.name);
 }
 
+const PHOTO_SLOTS = ['logo', 'owner', 'map', 'originalLogo'];
+function cleanPhotos(photos) {
+  const out = {};
+  if (!photos || typeof photos !== 'object') return out;
+  PHOTO_SLOTS.forEach((slot) => {
+    const url = httpsUrl(photos[slot], 600);
+    if (url) out[slot] = url;
+  });
+  return out;
+}
+function cleanGallery(gallery) {
+  if (!Array.isArray(gallery)) return null;
+  const seen = new Set();
+  return gallery.slice(0, 24).map((g, idx) => {
+    let id = str(g && g.id, 40).replace(/[^a-zA-Z0-9_-]/g, '') || ('photo' + idx);
+    while (seen.has(id)) id += 'x';
+    seen.add(id);
+    return {
+      id,
+      builtin: str(g && g.builtin, 10).replace(/[^a-zA-Z0-9]/g, ''),
+      url: httpsUrl(g && g.url, 600),
+      title: str(g && g.title, 80),
+      caption: str(g && g.caption, 300),
+      link: httpsUrl(g && g.link, 500),
+      linkText: str(g && g.linkText, 60),
+      alt: str(g && g.alt, 160),
+    };
+  }).filter((g) => g.url || g.builtin);
+}
+
 function cleanSiteData(data) {
   data = data || {};
   const prices = {
@@ -135,6 +170,8 @@ function cleanSiteData(data) {
       ? data.testimonials.slice(0, 30).map((t) => ({ name: str(t && t.name, 60), text: str(t && t.text, 400) })).filter((t) => t.name && t.text)
       : [],
     settings: cleanSettings(data.settings),
+    photos: cleanPhotos(data.photos),
+    gallery: cleanGallery(data.gallery),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -171,6 +208,8 @@ async function getSiteData() {
     }
     if (!Array.isArray(merged.promotions)) merged.promotions = [];
     if (!Array.isArray(merged.testimonials)) merged.testimonials = [];
+    if (!merged.photos || typeof merged.photos !== 'object') merged.photos = {};
+    if (!Array.isArray(merged.gallery)) merged.gallery = null;
     return merged;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -228,7 +267,7 @@ function clientIp(req) {
 
 module.exports = {
   DEFAULTS, SEED_MENU, str, num, httpsUrl,
-  cleanSiteData, cleanSettings, cleanMenuItems,
+  cleanSiteData, cleanSettings, cleanMenuItems, cleanPhotos, cleanGallery, PHOTO_SLOTS,
   readJsonBlob, writeJsonBlob, getSiteData, getOrders,
   signToken, verifyToken, safeEqual, rateLimited, clientIp,
 };

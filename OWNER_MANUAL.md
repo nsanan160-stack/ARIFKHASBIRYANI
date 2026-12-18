@@ -30,6 +30,15 @@ In the dish block, **Upload photo** → choose a JPEG/PNG/WebP picture
 (max 1.5 MB; a normal phone photo may need resizing first) → wait for
 “Photo uploaded” → **Save & publish**.
 
+## 5b. Change any other picture (logo, owner, shop gallery)
+Admin → **Photos & Gallery**: logo, owner photo, location/map picture and
+the original-logo picture each have **Replace photo** (JPEG/PNG/WebP,
+max 1.5 MB) and **Remove — back to built-in**. Below that, the **Shop
+gallery** lists the restaurant pictures in order (the 5th shows in the
+wide card next to the map): edit title/caption/link, replace the photo,
+delete, reorder with ↑ / ↓, or **+ Add gallery photo** for more.
+Always press **Save & publish** after uploading, then refresh the website.
+
 ## 6. Announcement & promotions
 Announcement bar: type a short message (empty = hidden) → Save.
 Promotions: **+ Add promotion** → title, description, optional end date,

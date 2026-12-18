@@ -72,6 +72,16 @@
     </div>
 
     <div class="card">
+      <h2>Photos &amp; Gallery</h2>
+      <p class="sub">Every picture on the website can be changed here. Replace a photo, or remove it to go back to the built-in one. Dish photos are changed inside each dish above. Press <b>Save &amp; publish</b> after uploading.</p>
+      <div id="photoSlots"></div>
+      <h2 style="margin-top:28px">Shop gallery (“See The Shop”)</h2>
+      <p class="sub">These are the restaurant pictures on the website, in order. The <b>5th photo</b> shows in the wide card next to the map. Add more photos, delete, or reorder — then Save &amp; publish.</p>
+      <div id="galleryItems"></div>
+      <button class="ghost" id="addGalleryPhoto" type="button">+ Add gallery photo</button>
+    </div>
+
+    <div class="card">
       <h2>Extra menu categories</h2>
       <p class="sub">Optional extra sections. One item per line: <b>Name | Price | Description</b></p>
       <div id="categories"></div>
@@ -228,6 +238,101 @@ function testimonialBlock(t){
 }
 $('addTestimonial').onclick = () => testimonialBlock({});
 
+
+/* ---------- photos & gallery ---------- */
+const PHOTO_SLOTS = [
+  {slot:'logo', builtin:'i0', label:'Logo (owner avatar)', desc:'Top bar, big hero logo, owner badge and footer.'},
+  {slot:'owner', builtin:'i1', label:'Owner photo', desc:'“Meet the Owner” section and the owner card at the end.'},
+  {slot:'map', builtin:'i7', label:'Location / map picture', desc:'Picture above the Google Maps buttons.'},
+  {slot:'originalLogo', builtin:'i11', label:'Original logo (bottom strip)', desc:'Last picture in the strip near the bottom of the page.'},
+];
+const BUILTIN_GALLERY = [
+  {id:'shopfront', builtin:'i2', url:'', title:'🏪 The shopfront', caption:'The actual entrance and “ARIF KHAAS BIRYANI RESTAURANT” signage at Allah Chowk, from their own location video.', link:'https://www.facebook.com/reel/2162074547972520/', linkText:'See the video →', alt:'The real Arif Khaas Biryani Restaurant shopfront at night'},
+  {id:'dining', builtin:'i3', url:'', title:'🪑 Inside — dining area', caption:'Family seating with the red-carpet runner and colourful tyre seats, from their interior tour.', link:'https://www.facebook.com/reel/2710096209346287/', linkText:'See the tour →', alt:'Inside Arif Khaas Biryani Restaurant — dining area'},
+  {id:'counter', builtin:'i4', url:'', title:'🧾 The counter', caption:'The white-brick order counter under the glowing Arif Khaas neon sign, from their interior tour.', link:'https://www.facebook.com/reel/2710096209346287/', linkText:'See the tour →', alt:'The order counter inside Arif Khaas Biryani Restaurant'},
+  {id:'board', builtin:'i5', url:'', title:'🪧 The shop board', caption:'The big board on the shop wall — “Zaiqa jo yaad rah jaye”, free delivery within 3 km, Allah Chowk.', link:'https://www.facebook.com/reel/2274294219786234/', linkText:'See Friday video →', alt:'The large Arif Khaas Biryani board on the shop wall'},
+  {id:'festival', builtin:'i6', url:'', title:'Extra: out at the Gul Bano Festival.', caption:'Their banner, deg and team serving at the festival — the same taste, on the road. Photo: KP Youth Affairs event coverage.', link:'', linkText:'', alt:'Arif Khas Biryani festival stall at the Gul Bano Festival'},
+];
+let builtinImgCache = null;
+async function builtinImg(key){
+  if (!key) return '';
+  if (!builtinImgCache) {
+    builtinImgCache = {};
+    try {
+      const html = await (await fetch('/?t=' + Date.now(), {cache:'no-store'})).text();
+      const m = html.match(/window\.__IMG=\{([\s\S]*?)\};/);
+      if (m) for (const mm of m[1].matchAll(/(i\d+):"(data:image\/[^"]+)"/g)) builtinImgCache[mm[1]] = mm[2];
+    } catch (e) { /* previews fall back to labels */ }
+  }
+  return builtinImgCache[key] || '';
+}
+async function uploadPhotoFile(file, msg){
+  if (!file) return null;
+  if (file.size > 1500000) { msg.className='msg err'; msg.textContent='Image too large (max 1.5 MB).'; return null; }
+  msg.className='msg'; msg.textContent='Uploading…';
+  const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+  const {ok, j} = await api({action:'uploadImage', dataUrl});
+  if (!ok) { msg.className='msg err'; msg.textContent = j.error || 'Upload failed'; return null; }
+  msg.className='msg ok'; msg.textContent='Photo uploaded. Press Save & publish to make it live.';
+  return j.url;
+}
+function photoSlotBlock(def, url){
+  const div = document.createElement('div'); div.className = 'subcard photo-slot';
+  div.dataset.slot = def.slot; div.dataset.url = url || '';
+  div.innerHTML =
+    '<div class="row" style="align-items:center"><img class="thumb ph-thumb" alt="">' +
+    '<div><b>'+esc(def.label)+'</b><br><span class="sub">'+esc(def.desc)+'</span><br>' +
+    '<span class="badge ph-state">'+(url ? 'Your uploaded photo' : 'Built-in photo')+'</span></div></div>' +
+    '<label>Replace photo (JPEG/PNG/WebP, max 1.5 MB)</label>' +
+    '<input class="ph-file" type="file" accept="image/jpeg,image/png,image/webp">' +
+    '<div style="margin-top:10px"><button class="ghost small ph-remove" type="button">Remove — back to built-in</button></div>' +
+    '<div class="msg ph-msg"></div>';
+  const thumb = div.querySelector('.ph-thumb');
+  const paint = async () => { thumb.src = div.dataset.url || await builtinImg(def.builtin); };
+  paint();
+  div.querySelector('.ph-file').onchange = async (e) => {
+    const u = await uploadPhotoFile(e.target.files[0], div.querySelector('.ph-msg'));
+    if (u) { div.dataset.url = u; div.querySelector('.ph-state').textContent = 'Your uploaded photo'; paint(); }
+  };
+  div.querySelector('.ph-remove').onclick = () => {
+    div.dataset.url = ''; div.querySelector('.ph-state').textContent = 'Built-in photo'; paint();
+    const msg = div.querySelector('.ph-msg'); msg.className='msg ok';
+    msg.textContent='Will revert to the built-in photo after Save & publish.';
+  };
+  $('photoSlots').appendChild(div);
+}
+function galleryBlock(g){
+  g = g || {};
+  const div = document.createElement('div'); div.className = 'subcard gallery-item';
+  div.dataset.id = g.id || ('photo' + Date.now().toString(36));
+  div.dataset.builtin = g.builtin || ''; div.dataset.url = g.url || '';
+  div.innerHTML =
+    '<div class="row" style="align-items:center"><img class="thumb g-thumb" alt="">' +
+    '<div><span class="badge g-state">'+(g.url ? 'Your uploaded photo' : (g.builtin ? 'Built-in photo' : 'New photo — upload below'))+'</span></div></div>' +
+    '<label>Photo title</label><input class="g-title" value="'+esc(g.title||'')+'">' +
+    '<label>Caption</label><textarea class="g-caption" rows="2">'+esc(g.caption||'')+'</textarea>' +
+    '<div class="row"><div><label>Link (optional, https://…)</label><input class="g-link" value="'+esc(g.link||'')+'"></div>' +
+    '<div><label>Link text</label><input class="g-linktext" value="'+esc(g.linkText||'')+'"></div></div>' +
+    '<label>Replace / upload photo (JPEG/PNG/WebP, max 1.5 MB)</label>' +
+    '<input class="g-file" type="file" accept="image/jpeg,image/png,image/webp">' +
+    '<div style="margin-top:12px"><button class="ghost small g-up" type="button">↑ Move up</button>' +
+    '<button class="ghost small g-down" type="button">↓ Move down</button>' +
+    '<button class="danger g-del" type="button">Delete photo</button></div>' +
+    '<div class="msg g-msg"></div>';
+  const thumb = div.querySelector('.g-thumb');
+  const paint = async () => { thumb.src = div.dataset.url || await builtinImg(div.dataset.builtin); };
+  paint();
+  div.querySelector('.g-file').onchange = async (e) => {
+    const u = await uploadPhotoFile(e.target.files[0], div.querySelector('.g-msg'));
+    if (u) { div.dataset.url = u; div.querySelector('.g-state').textContent = 'Your uploaded photo'; paint(); }
+  };
+  div.querySelector('.g-del').onclick = () => div.remove();
+  div.querySelector('.g-up').onclick = () => { const p = div.previousElementSibling; if (p) div.parentNode.insertBefore(div, p); };
+  div.querySelector('.g-down').onclick = () => { const n = div.nextElementSibling; if (n) div.parentNode.insertBefore(n, div); };
+  $('galleryItems').appendChild(div);
+}
+$('addGalleryPhoto').onclick = () => galleryBlock({});
+
 /* ---------- load / save ---------- */
 function fill(d){
   D = d;
@@ -236,6 +341,10 @@ function fill(d){
   $('pStarting').value = P.starting||100; $('pChicken').value = P.chicken||300; $('pWhite').value = P.white||350;
   $('pTikka').value = P.tikka||0; $('pChargha').value = P.chargha||0; $('pDegi').value = P.degi||0; $('pKg').value = P.kg||0;
   $('menuItems').innerHTML = ''; (d.menuItems||[]).forEach(itemBlock);
+  $('photoSlots').innerHTML = '';
+  PHOTO_SLOTS.forEach(def => photoSlotBlock(def, (d.photos||{})[def.slot] || ''));
+  $('galleryItems').innerHTML = '';
+  (Array.isArray(d.gallery) ? d.gallery : BUILTIN_GALLERY).forEach(galleryBlock);
   $('categories').innerHTML = ''; (d.categories||[]).forEach(c => categoryBlock(c.name, c.items));
   $('people').innerHTML = ''; (d.people||[]).forEach(p => personRow(p.name, p.role));
   $('promotions').innerHTML = ''; (d.promotions||[]).forEach(promoBlock);
@@ -299,6 +408,16 @@ function collect(){
       name: div.querySelector('.t-name').value.trim(),
       text: div.querySelector('.t-text').value.trim(),
     })).filter(t => t.name && t.text),
+    photos: Object.fromEntries([...document.querySelectorAll('.photo-slot')]
+      .filter(div => div.dataset.url).map(div => [div.dataset.slot, div.dataset.url])),
+    gallery: [...document.querySelectorAll('.gallery-item')].map(div => ({
+      id: div.dataset.id, builtin: div.dataset.builtin, url: div.dataset.url,
+      title: div.querySelector('.g-title').value.trim(),
+      caption: div.querySelector('.g-caption').value.trim(),
+      link: div.querySelector('.g-link').value.trim(),
+      linkText: div.querySelector('.g-linktext').value.trim(),
+      alt: div.querySelector('.g-title').value.trim(),
+    })).filter(g => g.url || g.builtin),
     settings: {
       phone: $('sPhone').value.trim(), whatsapp: $('sWhatsapp').value.trim(),
       hours: $('sHours').value.trim(), closedDays: $('sClosedDays').value.trim(),
