@@ -967,5 +967,32 @@ obs.observe(document.body,{childList:true,subtree:true,characterData:true});
 apply();
 }catch(e){}})();
 </script>
+<style id="ui-sfx-style">
+#sfx-toggle{position:fixed;left:14px;bottom:14px;z-index:9998;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,215,130,.55);background:rgba(42,10,8,.82);color:#ffd782;font-size:18px;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#sfx-toggle.off{opacity:.55}
+</style>
+<script id="ui-sfx">
+(function(){try{
+var on=localStorage.getItem('akb_sfx')!=='off',ctx=null;
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
+function tone(f,t0,dur,type,vol){var c=ac(),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,c.currentTime+t0);g.gain.setValueAtTime(0.0001,c.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||0.06,c.currentTime+t0+0.012);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+dur);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+0.05)}
+function click(){tone(620,0,0.07,'triangle',0.045)}
+function pop(){tone(420,0,0.09,'sine',0.07);tone(840,0.05,0.1,'sine',0.05)}
+function chime(){tone(784,0,0.16,'sine',0.05);tone(1046,0.09,0.2,'sine',0.045)}
+function success(){tone(659,0,0.14,'sine',0.055);tone(880,0.1,0.16,'sine',0.055);tone(1174,0.2,0.24,'sine',0.05)}
+var btn=document.createElement('button');btn.id='sfx-toggle';btn.type='button';btn.setAttribute('aria-label','Sound on or off');
+function paint(){btn.textContent=on?'🔊':'🔇';btn.className=on?'':'off'}
+paint();document.body.appendChild(btn);
+btn.addEventListener('click',function(e){e.stopPropagation();on=!on;localStorage.setItem('akb_sfx',on?'on':'off');paint();if(on)pop()});
+document.addEventListener('click',function(e){if(!on)return;var t=e.target.closest('button,a,[role="button"],input[type="submit"]');if(!t||t===btn)return;
+var label=((t.textContent||'')+' '+(t.className||'')+' '+(t.id||'')).toLowerCase();
+try{
+if(/place order|send order|whatsapp/.test(label))success();
+else if(/add|\+|qty|plus/.test(label))pop();
+else if(/theme|اردو|پښتو|\ben\b/.test(label))chime();
+else click();
+}catch(_){}},true);
+}catch(_){}})();
+</script>
 </body>
 </html>
