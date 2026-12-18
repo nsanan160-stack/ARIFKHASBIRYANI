@@ -42,6 +42,11 @@
     <label>Chicken Biryani price (Rs.)</label><input id="pChicken" type="number" min="0">
     <label>White Biryani price (Rs.)</label><input id="pWhite" type="number" min="0">
 
+    <h2 style="margin-top:28px">Menu Categories</h2>
+    <p class="sub">Add a category, then one item per line: <b>Name | Price | Description</b></p>
+    <div id="categories"></div>
+    <button class="ghost" id="addCategory">+ Add category</button>
+
     <h2 style="margin-top:28px">People / Team</h2>
     <div id="people"></div>
     <button class="ghost" id="addPerson">+ Add person</button>
@@ -63,6 +68,18 @@ function personRow(name='', role=''){
   $('people').appendChild(div);
 }
 $('addPerson').onclick=()=>personRow();
+function categoryBlock(name='',items=[]){
+  const div=document.createElement('div'); div.className='card'; div.style.margin='12px 0';
+  const lines=items.map(i=>i.name+' | '+(i.price||0)+(i.desc?' | '+i.desc:'')).join('\n');
+  div.innerHTML='<label>Category name</label><input class="cname" value="'+name.replace(/"/g,'&quot;')+'" placeholder="e.g. Biryani, BBQ, Drinks">'+
+    '<label>Items (one per line: Name | Price | Description)</label>'+
+    '<textarea class="citems" rows="5" style="width:100%;padding:12px;border-radius:10px;border:1px solid #5a3418;background:#160b06;color:#fff;font-size:15px" placeholder="Chicken Biryani | 300 | Signature degi style"></textarea>'+
+    '<button class="danger" type="button" style="margin-top:12px">Remove category</button>';
+  div.querySelector('.citems').value=lines;
+  div.querySelector('button').onclick=()=>div.remove();
+  $('categories').appendChild(div);
+}
+$('addCategory').onclick=()=>categoryBlock();
 $('loginBtn').onclick=async()=>{
   creds={email:$('email').value.trim(),password:$('password').value};
   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...creds,action:'login'})});
@@ -74,10 +91,18 @@ $('loginBtn').onclick=async()=>{
   $('announcement').value=d.announcement||'';
   $('pStarting').value=d.prices.starting;$('pChicken').value=d.prices.chicken;$('pWhite').value=d.prices.white;
   $('people').innerHTML='';(d.people||[]).forEach(p=>personRow(p.name,p.role));
+  $('categories').innerHTML='';(d.categories||[]).forEach(c=>categoryBlock(c.name,c.items));
 };
 $('saveBtn').onclick=async()=>{
   const people=[...document.querySelectorAll('#people .row')].map(r=>({name:r.querySelector('.pname').value.trim(),role:r.querySelector('.prole').value.trim()})).filter(p=>p.name);
-  const data={announcement:$('announcement').value.trim(),people,prices:{starting:+$('pStarting').value,chicken:+$('pChicken').value,white:+$('pWhite').value}};
+  const categories=[...document.querySelectorAll('#categories > div')].map(div=>({
+    name:div.querySelector('.cname').value.trim(),
+    items:div.querySelector('.citems').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+      const parts=l.split('|').map(x=>x.trim());
+      return {name:parts[0]||'',price:+parts[1]||0,desc:parts[2]||''};
+    }).filter(i=>i.name)
+  })).filter(c=>c.name);
+  const data={announcement:$('announcement').value.trim(),people,categories,prices:{starting:+$('pStarting').value,chicken:+$('pChicken').value,white:+$('pWhite').value}};
   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...creds,action:'save',data})});
   const j=await r.json().catch(()=>({}));
   $('saveMsg').className='msg '+(r.ok?'ok':'err');

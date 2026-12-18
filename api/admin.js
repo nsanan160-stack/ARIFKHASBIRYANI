@@ -35,6 +35,16 @@ module.exports = async (req, res) => {
         chicken: Number(data && data.prices && data.prices.chicken) || 300,
         white: Number(data && data.prices && data.prices.white) || 350,
       },
+      categories: Array.isArray(data && data.categories)
+        ? data.categories.slice(0, 30).map((c) => ({
+            name: String(c.name || '').slice(0, 60),
+            items: Array.isArray(c.items) ? c.items.slice(0, 50).map((i) => ({
+              name: String(i.name || '').slice(0, 80),
+              price: Number(i.price) || 0,
+              desc: String(i.desc || '').slice(0, 160),
+            })).filter((i) => i.name) : [],
+          })).filter((c) => c.name)
+        : [],
       updatedAt: new Date().toISOString(),
     };
     await put('site-data.json', JSON.stringify(clean), {

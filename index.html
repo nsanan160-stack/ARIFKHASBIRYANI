@@ -642,6 +642,31 @@ fetch('/api/data').then(r=>r.json()).then(d=>{
       n.style.cssText='display:inline-block;margin:6px;padding:12px 18px;border:1px solid #5a3418;border-radius:999px;background:#241209';
       return n.outerHTML;}).join('');
     document.body.appendChild(sec);}
+  if(d.categories&&d.categories.length){var cs=document.createElement('section');
+    cs.style.cssText='background:#160b06;color:#fff7ea;padding:56px 18px;font-family:system-ui;text-align:center';
+    var html='<h2 style="margin:0 0 8px;font-size:34px">Menu Categories</h2>';
+    d.categories.forEach(function(c){
+      html+='<h3 style="color:#fbbf24;margin:30px 0 14px;font-size:24px"></h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:1000px;margin:0 auto">';
+      html+='</div>';
+    });
+    cs.innerHTML=html;
+    var heads=cs.querySelectorAll('h3'),grids=cs.querySelectorAll('div');
+    d.categories.forEach(function(c,ci){
+      heads[ci].textContent=c.name;
+      (c.items||[]).forEach(function(i){
+        var card=document.createElement('div');
+        card.style.cssText='background:#241209;border:1px solid #5a3418;border-radius:18px;padding:18px;text-align:left';
+        var t=document.createElement('div');t.textContent=i.name;t.style.cssText='font-weight:800;font-size:18px';
+        var pr=document.createElement('div');pr.textContent=i.price?('Rs. '+i.price):'Ask price';pr.style.cssText='color:#fbbf24;font-weight:800;margin:6px 0';
+        var ds=document.createElement('div');ds.textContent=i.desc||'';ds.style.cssText='color:#e8cfa8;font-size:14px;line-height:1.5';
+        var wa=document.createElement('a');wa.textContent='Order on WhatsApp';
+        wa.href='https://wa.me/923178952936?text='+encodeURIComponent('Assalamualaikum, I want to order: '+i.name+(i.price?' (Rs. '+i.price+')':''));
+        wa.target='_blank';wa.style.cssText='display:inline-block;margin-top:12px;background:#25d366;color:#062b16;font-weight:800;padding:10px 16px;border-radius:999px;text-decoration:none';
+        card.appendChild(t);card.appendChild(pr);card.appendChild(ds);card.appendChild(wa);
+        grids[ci].appendChild(card);
+      });
+    });
+    document.body.appendChild(cs);}
   var a=document.createElement('a');a.href='/admin';a.textContent='Admin';
   a.style.cssText='display:block;text-align:center;padding:14px;background:#160b06;color:#fbbf24;font:600 13px system-ui';
   document.body.appendChild(a);

@@ -4,6 +4,7 @@ const DEFAULTS = {
   announcement: '',
   people: [{ name: 'Arif Khaas', role: 'Owner' }],
   prices: { starting: 100, chicken: 300, white: 350 },
+  categories: [],
 };
 
 module.exports = async (req, res) => {
