@@ -73,5 +73,7 @@
       ]
     }
   ],
-  "trailingSlash": false
+  "trailingSlash": false,
+  "buildCommand": "node scripts/decode-assets.js",
+  "outputDirectory": "."
 }
