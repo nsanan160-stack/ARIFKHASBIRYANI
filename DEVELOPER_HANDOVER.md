@@ -90,3 +90,17 @@ SESSION_SECRET unset). No email-based reset exists — do not promise one.
 - Checkout error: item unavailable/removed, min order, or validation —
   message shown to customer is specific; check admin Orders after test.
 - Images: upload ≤1.5 MB JPEG/PNG/WebP only (magic bytes verified).
+
+## Static assets & security headers (2026-12-19 audit fixes)
+- Built-in images are real files under `/assets/*.webp` (referenced by
+  `window.__IMG` in index.html), plus `/favicon.ico`,
+  `/assets/favicon-192.png`, `/assets/apple-touch-icon.png` and branded
+  `/assets/og-image.jpg` (1200x630, used by og/twitter/JSON-LD).
+- In GitHub they are stored as text in `assets-src/*.b64` (the push tool is
+  UTF-8 only). `vercel.json` buildCommand runs `scripts/decode-assets.js`
+  at deploy time to write the real binary files. To change a built-in
+  image, replace its `.b64` source (base64 of the new file) and redeploy.
+- Content-Security-Policy is set in `vercel.json`. `unsafe-inline` is
+  required by the inline scripts/styles; `img-src`/`media-src` allow
+  `https:` because admin-set dynamic photos/videos can be any HTTPS URL.
+  Fonts: Google Fonts; embeds: youtube-nocookie only; connect: same-origin.
