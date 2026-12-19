@@ -1216,8 +1216,21 @@ btn.setAttribute('aria-label','Sound effects and ASMR air sound on or off');
 function paint(){var short=window.innerWidth<=820;btn.textContent=on?(short?'🔊 Sound FX':'🔊 Sound FX · ASMR'):(short?'🔇 Sound Off':'🔇 Sound FX Off');btn.className=on?'':'off';btn.setAttribute('aria-pressed',on?'true':'false');}
 paint();document.body.appendChild(btn);
 window.addEventListener('resize',paint);
+var tapWasLocked=false;
+['pointerdown','touchstart'].forEach(function(ev){btn.addEventListener(ev,function(){tapWasLocked=!unlocked;},{passive:true});});
 btn.addEventListener('click',function(e){
-  e.stopPropagation(); on=!on;
+  e.stopPropagation();
+  /* First-ever tap: sound defaults ON but browser-locked. That tap must
+     ENABLE + unlock with confirmation, not toggle OFF (the old two-press bug). */
+  if(tapWasLocked||!unlocked){
+    tapWasLocked=false; on=true;
+    try{localStorage.setItem('akb_sfx','on');}catch(err){}
+    paint(); unlock();
+    if(master&&ctx)master.gain.setTargetAtTime(1,ctx.currentTime,0.03);
+    pop(); vel=Math.max(vel,0.035); if(!rafId)rafId=requestAnimationFrame(tickLoop);
+    return;
+  }
+  on=!on;
   try{localStorage.setItem('akb_sfx',on?'on':'off');}catch(err){}
   paint();
   if(on){unlock(); if(master)master.gain.setTargetAtTime(1,ctx.currentTime,0.03); pop();}
