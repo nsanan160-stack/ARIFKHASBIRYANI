@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin — Arif Khaas Biryani</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#160b06;color:#fff7ea}
   .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
@@ -316,7 +317,7 @@ async function builtinImg(key){
     try {
       const html = await (await fetch('/?t=' + Date.now(), {cache:'no-store'})).text();
       const m = html.match(/window\.__IMG=\{([\s\S]*?)\};/);
-      if (m) for (const mm of m[1].matchAll(/(i\d+):"(data:image\/[^"]+)"/g)) builtinImgCache[mm[1]] = mm[2];
+      if (m) for (const mm of m[1].matchAll(/(i\d+):"([^"]+)"/g)) builtinImgCache[mm[1]] = mm[2];
     } catch (e) { /* previews fall back to labels */ }
   }
   return builtinImgCache[key] || '';
