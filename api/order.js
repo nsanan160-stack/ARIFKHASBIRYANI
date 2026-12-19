@@ -35,8 +35,11 @@ module.exports = async (req, res) => {
     const lines = [];
     let subtotal = 0; let askPrice = false;
     for (const it of itemsIn) {
-      const qty = Math.max(1, Math.min(50, Math.round(Number(it && it.qty) || 0)));
-      if (!qty) continue;
+      const qtyRaw = Math.round(Number(it && it.qty));
+      if (!Number.isFinite(qtyRaw) || qtyRaw < 1) {
+        return res.status(400).json({ error: 'Please choose a valid quantity for every item.' });
+      }
+      const qty = Math.min(50, qtyRaw);
       const found = menu.find((m) => m.id === str(it && it.id, 40))
         || menu.find((m) => m.name.toLowerCase() === str(it && it.name, 80).trim().toLowerCase())
         || catItems.find((m) => m.name.toLowerCase() === str(it && it.name, 80).trim().toLowerCase());

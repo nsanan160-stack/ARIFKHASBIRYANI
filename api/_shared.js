@@ -235,10 +235,22 @@ async function getSiteData() {
       prices: { ...DEFAULTS.prices, ...(data.prices || {}) },
       settings: { ...DEFAULTS.settings, ...(data.settings || {}) },
     };
+    const priceById = { sig: merged.prices.chicken, white: merged.prices.white, tikka: merged.prices.tikka, chargha: merged.prices.chargha, degi: merged.prices.degi, kg: merged.prices.kg };
     if (!Array.isArray(data.menuItems) || !data.menuItems.length) {
       // Seed menu, with the owner's saved legacy prices applied.
-      const byId = { sig: merged.prices.chicken, white: merged.prices.white, tikka: merged.prices.tikka, chargha: merged.prices.chargha, degi: merged.prices.degi, kg: merged.prices.kg };
-      merged.menuItems = SEED_MENU.map((m) => ({ ...m, price: byId[m.id] !== undefined ? byId[m.id] : m.price }));
+      merged.menuItems = SEED_MENU.map((m) => ({ ...m, price: priceById[m.id] !== undefined ? priceById[m.id] : m.price }));
+    } else {
+      // Restore any seed dish missing from the saved menu (e.g. deleted
+      // during admin testing): the homepage advertises all six varieties,
+      // so they must stay visible and orderable. To hide a seed dish the
+      // owner unticks "Available" in admin instead of deleting it.
+      const have = new Set(merged.menuItems.map((m) => m.id));
+      SEED_MENU.forEach((seed, idx) => {
+        if (!have.has(seed.id)) {
+          merged.menuItems.splice(Math.min(idx, merged.menuItems.length), 0,
+            { ...seed, price: priceById[seed.id] !== undefined ? priceById[seed.id] : seed.price });
+        }
+      });
     }
     if (!Array.isArray(merged.promotions)) merged.promotions = [];
     if (!Array.isArray(merged.testimonials)) merged.testimonials = [];
